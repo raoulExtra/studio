@@ -45,13 +45,19 @@ const mockFileSystemItems: FileSystemItem[] = [
     children: [
       { id: "6", name: "Vacation.jpg", type: "file", content: "A picture from my vacation (image data would go here)." },
       { id: "7", name: "Family.png", type: "file", content: "A family portrait (image data would go here)." },
-      { 
-        id: "13", 
-        name: "Empty Folder", 
-        type: "folder", 
-        children: [] 
+      {
+        id: "13",
+        name: "Empty Folder",
+        type: "folder",
+        children: []
       },
     ],
+  },
+  {
+    id: "14", // New ID for the thread folder
+    name: "thread",
+    type: "folder",
+    children: [], // Starts as an empty folder
   },
   { id: "8", name: "README.md", type: "file", content: "# Project Readme\n\nThis is the main readme file." },
   { id: "9", name: "config.json", type: "file", content: "{ \"setting\": \"value\" }" },
