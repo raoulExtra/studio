@@ -15,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 const mockFileSystemItems: FileSystemItem[] = [
   {
     id: "1",
-    name: "Documents",
+    name: "snippet", // Changed from "Documents"
     type: "folder",
     children: [
       {
