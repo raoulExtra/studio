@@ -55,7 +55,7 @@ const mockFileSystemItems: FileSystemItem[] = [
   },
   {
     id: "14", // New ID for the thread folder
-    name: "thread",
+    name: "threads", // Changed from "thread"
     type: "folder",
     children: [], // Starts as an empty folder
   },
