@@ -84,7 +84,7 @@ export default function HomePage() {
       </header>
       <main className="flex-1 flex flex-col md:flex-row items-start p-4 md:p-8 space-y-6 md:space-y-0 md:space-x-6">
         <div className="w-full md:w-1/3 lg:w-1/4">
-          <FileExplorer items={mockFileSystemItems} onItemSelected={handleItemSelected} />
+          <FileExplorer items={mockFileSystemItems} onItemSelected={handleItemSelected} title="Coordinator" description="Browse and manage your items." />
         </div>
         <div className="w-full md:w-2/3 lg:w-3/4 flex flex-col space-y-6">
           {selectedItem && selectedItem.type === 'file' ? (

@@ -13,7 +13,7 @@ interface FileExplorerProps {
   description?: string;
 }
 
-export function FileExplorer({ items, onItemSelected, title = "File Explorer", description = "Browse files and folders." }: FileExplorerProps) {
+export function FileExplorer({ items, onItemSelected, title = "Coordinator", description = "Browse files and folders." }: FileExplorerProps) {
   return (
     <Card className="w-full max-w-md shadow-lg">
       <CardHeader>
