@@ -20,7 +20,7 @@ const mockFileSystemItems: FileSystemItem[] = [
     children: [
       {
         id: "2",
-        name: "Work",
+        name: "commands", // Changed from "Work"
         type: "folder",
         children: [
           { id: "3", name: "Report.docx", type: "file", content: "This is the content of Report.docx" },
