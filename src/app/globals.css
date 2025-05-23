@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 body {
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif; /* Updated to use --font-sans */
 }
 
 code, pre {
-  font-family: var(--font-geist-mono), monospace;
+  font-family: var(--font-mono), monospace; /* Updated to use --font-mono */
 }
 
 @layer base {

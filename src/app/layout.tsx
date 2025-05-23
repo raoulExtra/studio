@@ -1,16 +1,16 @@
 import type {Metadata} from 'next';
-import { Geist_Sans as GeistSans, Geist_Mono as GeistMono } from 'next/font/google'; // Corrected import names
+import { Inter, Roboto_Mono } from 'next/font/google'; // Changed to Inter and Roboto_Mono
 import './globals.css';
-import { Toaster } from "@/components/ui/toaster"; // Added Toaster
+import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = GeistSans({ // Use corrected name
-  variable: '--font-geist-sans',
+const inter = Inter({
   subsets: ['latin'],
+  variable: '--font-sans', // Using a general variable name
 });
 
-const geistMono = GeistMono({ // Use corrected name
-  variable: '--font-geist-mono',
+const roboto_mono = Roboto_Mono({
   subsets: ['latin'],
+  variable: '--font-mono', // Using a general variable name
 });
 
 export const metadata: Metadata = {
@@ -24,8 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning> {/* Added suppressHydrationWarning for potential theme mismatches initially */}
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans`}>
+    <html lang="en" suppressHydrationWarning>
+      <body className={`${inter.variable} ${roboto_mono.variable} antialiased font-sans`}>
         {children}
         <Toaster />
       </body>
