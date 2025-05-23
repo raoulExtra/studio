@@ -2,24 +2,70 @@
 "use client";
 
 import { AppHeader } from "@/components/layout/app-header";
-import { Button } from "@/components/ui/button";
+import { FileExplorer } from "@/components/file-explorer/FileExplorer";
+import type { FileSystemItem } from "@/lib/types";
+import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+// Mock data for the file explorer
+const mockFileSystemItems: FileSystemItem[] = [
+  {
+    id: "1",
+    name: "Documents",
+    type: "folder",
+    children: [
+      {
+        id: "2",
+        name: "Work",
+        type: "folder",
+        children: [
+          { id: "3", name: "Report.docx", type: "file", content: "This is the content of Report.docx" },
+          { id: "10", name: "Presentation.pptx", type: "file", content: "Content of Presentation.pptx" },
+        ],
+      },
+      {
+        id: "4",
+        name: "Personal",
+        type: "folder",
+        children: [
+            { id: "11", name: "Journal.txt", type: "file", content: "My personal thoughts." },
+        ],
+      },
+      { id: "12", name: "Taxes.pdf", type: "file", content: "Tax document content." },
+    ],
+  },
+  {
+    id: "5",
+    name: "Pictures",
+    type: "folder",
+    children: [
+      { id: "6", name: "Vacation.jpg", type: "file", content: "A picture from my vacation (image data would go here)." },
+      { id: "7", name: "Family.png", type: "file", content: "A family portrait (image data would go here)." },
+      { 
+        id: "13", 
+        name: "Empty Folder", 
+        type: "folder", 
+        children: [] 
+      },
+    ],
+  },
+  { id: "8", name: "README.md", type: "file", content: "# Project Readme\n\nThis is the main readme file." },
+  { id: "9", name: "config.json", type: "file", content: "{ \"setting\": \"value\" }" },
+];
 
 export default function HomePage() {
-  const [inputText, setInputText] = useState("");
-  const [outputText, setOutputText] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<FileSystemItem | null>(null);
+  const [fileContent, setFileContent] = useState<string>("");
 
-  const handleProcessInput = () => {
-    setIsLoading(true);
-    // For now, just copy input to output.
-    // We can replace this with an AI call later.
-    setTimeout(() => {
-      setOutputText(inputText);
-      setIsLoading(false);
-    }, 500); // Simulate a short delay
+  const handleItemSelected = (item: FileSystemItem) => {
+    setSelectedItem(item);
+    if (item.type === "file") {
+      setFileContent(item.content || "This file is empty or content is not available.");
+    } else {
+      setFileContent(""); // Clear content if a folder is selected
+    }
   };
 
   return (
@@ -27,38 +73,37 @@ export default function HomePage() {
       <header className="p-4 border-b">
         <AppHeader />
       </header>
-      <main className="flex-1 flex flex-col items-center p-4 md:p-8 space-y-6">
-        <div className="w-full max-w-2xl space-y-4">
-          <div>
-            <Label htmlFor="input-text" className="text-lg font-semibold mb-2 block">Input</Label>
-            <Textarea
-              id="input-text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="Enter your text here..."
-              className="min-h-[150px] text-base"
-              disabled={isLoading}
-            />
-          </div>
-
-          <Button onClick={handleProcessInput} disabled={isLoading || !inputText.trim()} className="w-full md:w-auto">
-            {isLoading ? "Processing..." : "Process Input"}
-          </Button>
-
-          <div>
-            <Label htmlFor="output-text" className="text-lg font-semibold mb-2 block">Output</Label>
-            <Textarea
-              id="output-text"
-              value={outputText}
-              readOnly
-              placeholder="Output will appear here..."
-              className="min-h-[150px] bg-muted/50 text-base"
-            />
-          </div>
+      <main className="flex-1 flex flex-col md:flex-row items-start justify-center p-4 md:p-8 space-y-6 md:space-y-0 md:space-x-6">
+        <FileExplorer items={mockFileSystemItems} onItemSelected={handleItemSelected} />
+        <div className="w-full md:w-1/2 lg:w-2/3">
+          {selectedItem && selectedItem.type === 'file' ? (
+            <Card className="shadow-lg h-full">
+              <CardHeader>
+                <CardTitle>File Content: {selectedItem.name}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Label htmlFor="file-content-display" className="sr-only">File Content</Label>
+                <Textarea
+                  id="file-content-display"
+                  value={fileContent}
+                  readOnly
+                  className="min-h-[400px] bg-muted/50 text-sm"
+                  placeholder="Select a file to see its content."
+                />
+              </CardContent>
+            </Card>
+          ) : (
+             <Card className="shadow-lg h-full flex items-center justify-center min-h-[400px] bg-muted/10">
+                <CardContent>
+                    <p className="text-muted-foreground">
+                        {selectedItem && selectedItem.type === 'folder'
+                        ? `Selected folder: ${selectedItem.name}`
+                        : "Select a file to view its content here."}
+                    </p>
+                </CardContent>
+             </Card>
+          )}
         </div>
-        <p className="mt-8 text-center text-muted-foreground">
-          This is a simple input/output setup. We can enhance this with AI!
-        </p>
       </main>
       <footer className="p-4 border-t text-center text-sm text-muted-foreground">
         SnippetFlow - AI Powered Code Snippets

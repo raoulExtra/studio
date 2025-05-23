@@ -8,3 +8,13 @@ export interface Snippet {
   updatedAt: string; // ISO date string
   tags?: string[]; // For enhanced search/categorization
 }
+
+export type FileSystemItemType = "file" | "folder";
+
+export interface FileSystemItem {
+  id: string;
+  name: string;
+  type: FileSystemItemType;
+  children?: FileSystemItem[];
+  content?: string; // For files, primarily
+}
