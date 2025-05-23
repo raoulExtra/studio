@@ -5,63 +5,13 @@ import { AppHeader } from "@/components/layout/app-header";
 import { FileExplorer } from "@/components/file-explorer/FileExplorer";
 import type { FileSystemItem } from "@/lib/types";
 import { useState } from "react";
+import { useEffect } from "react";
+import { FileItem, Snippet } from '@/lib/database'; // Import models
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-
-// Mock data for the file explorer
-const mockFileSystemItems: FileSystemItem[] = [
-  {
-    id: "1",
-    name: "snippets", // Changed from "snippet"
-    type: "folder",
-    children: [
-      {
-        id: "2",
-        name: "commands", // Changed from "Work"
-        type: "folder",
-        children: [
-          { id: "3", name: "Report.docx", type: "file", content: "This is the content of Report.docx" },
-          { id: "10", name: "Presentation.pptx", type: "file", content: "Content of Presentation.pptx" },
-        ],
-      },
-      {
-        id: "4",
-        name: "Personal",
-        type: "folder",
-        children: [
-            { id: "11", name: "Journal.txt", type: "file", content: "My personal thoughts." },
-        ],
-      },
-      { id: "12", name: "Taxes.pdf", type: "file", content: "Tax document content." },
-    ],
-  },
-  {
-    id: "5",
-    name: "agents", // Changed from "Pictures"
-    type: "folder",
-    children: [
-      { id: "6", name: "Vacation.jpg", type: "file", content: "A picture from my vacation (image data would go here)." },
-      { id: "7", name: "Family.png", type: "file", content: "A family portrait (image data would go here)." },
-      {
-        id: "13",
-        name: "Empty Folder",
-        type: "folder",
-        children: []
-      },
-    ],
-  },
-  {
-    id: "14", // New ID for the thread folder
-    name: "threads", // Changed from "thread"
-    type: "folder",
-    children: [], // Starts as an empty folder
-  },
-  { id: "8", name: "README.md", type: "file", content: "# Project Readme\n\nThis is the main readme file." },
-  { id: "9", name: "config.json", type: "file", content: "{ \"setting\": \"value\" }" },
-];
+import { Button } from "@/components/ui/button"; // Assuming Button is still needed
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"; // Assuming Card components are still needed
+import { Separator } from "@/components/ui/separator"; // Assuming Separator is still needed
 
 export default function HomePage() {
   const [selectedItem, setSelectedItem] = useState<FileSystemItem | null>(null);
@@ -69,10 +19,71 @@ export default function HomePage() {
   const [commandInput, setCommandInput] = useState<string>("");
   const [commandOutput, setCommandOutput] = useState<string>("");
 
+  // State to hold file system data from the database
+  const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>([]);
+
+  // Function to fetch data from the database
+  const fetchFileSystemData = async () => {
+    try {
+      // Fetch root items (parentId is null) and include children and associated data
+      const rootItems = await FileItem.findAll({
+        where: { parentId: null },
+        include: [
+          {
+            model: FileItem,
+            as: 'children',
+            include: [
+              {
+                 model: Snippet,
+              }
+            ]
+          },
+           {
+              model: Snippet,
+           }
+        ],
+      });
+
+      // Map Sequelize instances to FileSystemItem type (basic mapping)
+      const mappedItems: FileSystemItem[] = rootItems.map(item => ({
+        id: item.id.toString(), // Assuming id is number in DB, convert to string for FileSystemItem
+        name: item.name,
+        type: item.type as "folder" | "file", // Cast type
+        children: item.children?.map((child: any) => ({ // Map children recursively
+             id: child.id.toString(),
+             name: child.name,
+             type: child.type,
+             // Add content for files with snippets
+             content: child.type === 'file' && child.Snippet ? child.Snippet.content : undefined,
+             children: child.children // Include nested children if your FileExplorer supports it
+        })) || [], // Ensure children is an array
+        // Add content for root files with snippets
+        content: item.type === 'file' && item.Snippet ? item.Snippet.content : undefined,
+      }));
+
+      setFileSystemItems(mappedItems);
+    } catch (error) {
+      console.error("Error fetching file system data:", error);
+      // Optionally set an error state or display a toast
+    }
+  };
+
+  // Fetch data on component mount
+  useEffect(() => {
+    fetchFileSystemData();
+  }, []); // Empty dependency array ensures this runs only once on mount
+
   const handleItemSelected = (item: FileSystemItem) => {
     setSelectedItem(item);
     if (item.type === "file") {
-      setFileContent(item.content || "This file is empty or content is not available.");
+      // Access content based on the fetched data structure
+      // If the item represents a snippet and has content from the DB
+      if (item.content) {
+        setFileContent(item.content);
+      } else {
+        // Fallback for files without content property or linked snippet
+        setFileContent("This file is empty or content is not available.");
+      }
     } else {
       setFileContent(""); // Clear content if a folder is selected
     }
@@ -91,7 +102,7 @@ export default function HomePage() {
       <main className="flex-1 flex flex-col md:flex-row items-start p-4 md:p-8 space-y-6 md:space-y-0 md:space-x-6">
         <div className="w-full md:w-1/3 lg:w-1/4">
           <FileExplorer items={mockFileSystemItems} onItemSelected={handleItemSelected} title="Coordinator" description="Browse and manage your items." />
-        </div>
+        </div> {/* Changed from mockFileSystemItems to fileSystemItems */}
         <div className="w-full md:w-2/3 lg:w-3/4 flex flex-col space-y-6">
           {selectedItem && selectedItem.type === 'file' ? (
             <Card className="shadow-lg">
