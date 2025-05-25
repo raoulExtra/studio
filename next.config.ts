@@ -1,5 +1,6 @@
 
 import type {NextConfig} from 'next';
+import path from 'path'; // Import the 'path' module
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -37,7 +38,7 @@ const nextConfig: NextConfig = {
         'tedious': false,
         'mysql2': false,
         'oracledb': false,
-        'pg-hstore': false, // Added this line
+        'pg-hstore': path.resolve(__dirname, 'src/lib/empty-module.ts'), // Alias to dummy module
       });
 
       // Merging new fallbacks with existing ones
@@ -45,7 +46,7 @@ const nextConfig: NextConfig = {
         fs: false,
         net: false,
         tls: false,
-        'pg-native': false, // Often problematic, good to ensure it's handled
+        'pg-native': false, 
       });
     }
     // Important: return the modified config
