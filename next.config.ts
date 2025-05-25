@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
         'tedious': false,
         'mysql2': false,
         'oracledb': false,
-        'pg-hstore': path.resolve(__dirname, 'src/lib/empty-module.ts'), // Alias to dummy module
+        'pg-hstore': false, // Added this line
       });
 
       // Merging new fallbacks with existing ones
@@ -46,7 +46,7 @@ const nextConfig: NextConfig = {
         fs: false,
         net: false,
         tls: false,
-        'pg-native': false, 
+        'pg-native': false,
       });
     }
     // Important: return the modified config
