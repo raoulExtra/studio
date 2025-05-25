@@ -1,3 +1,4 @@
+
 import { Sequelize, DataTypes } from 'sequelize';
 
 // Initialize Sequelize with SQLite
@@ -32,18 +33,27 @@ const FileItem = sequelize.define('FileItem', {
     allowNull: false,
   },
   type: {
-    type: DataTypes.STRING,
-    allowNull: false, // 'folder' or 'file'
+    type: DataTypes.STRING, // 'folder' or 'file'
+    allowNull: false,
   },
   parentId: {
     type: DataTypes.INTEGER,
     allowNull: true,
     references: {
-      model: 'FileItems', // Self-reference
+      model: 'FileItems', // Self-reference to the FileItems table
+      key: 'id',
+    },
+  },
+  snippetId: { // Added snippetId to link to a snippet for content
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: 'Snippets', // References the Snippets table
       key: 'id',
     },
   },
 });
+
 // Define the Tag model
 const Tag = sequelize.define('Tag', {
   id: {
@@ -77,30 +87,34 @@ const FileItemTag = sequelize.define('FileItemTag', {
 });
 
 // Define associations
-FileItem.hasMany(FileItem, { as: 'children', foreignKey: 'parentId' });
+FileItem.hasMany(FileItem, { as: 'children', foreignKey: 'parentId', onDelete: 'CASCADE' }); // If a folder is deleted, its children are also deleted.
 FileItem.belongsTo(FileItem, { as: 'parent', foreignKey: 'parentId' });
+
 FileItem.belongsToMany(Tag, { through: FileItemTag, foreignKey: 'fileItemId' });
 Tag.belongsToMany(FileItem, { through: FileItemTag, foreignKey: 'tagId' });
+
+// Association for FileItem content via Snippet
+FileItem.belongsTo(Snippet, { foreignKey: 'snippetId', as: 'associatedSnippet' });
+// If a Snippet can belong to multiple FileItems (less common for direct content, but possible)
+// Snippet.hasMany(FileItem, { foreignKey: 'snippetId', as: 'fileItems' });
+// Or if a Snippet is unique to one FileItem (or a FileItem has one Snippet for its content)
+// Snippet.hasOne(FileItem, { foreignKey: 'snippetId', as: 'fileItem' });
+
 
 const initialTags = ['agent', 'thread', 'snippet'];
 
 // Synchronize the model with the database and add the initial snippet
-sequelize.sync()
+sequelize.sync() // Consider { alter: true } during development if schema changes frequently
   .then(async () => {
-    console.log('Database and tables created successfully!');
+    console.log('Database and tables created/updated successfully!');
 
     // Check if the snippet exists
-    const existingSnippet = await Snippet.findOne({
-      where: {
-        content: "console.log('Hello, world!');"
-      }
+    const [helloWorldSnippet, createdHelloWorldSnippet] = await Snippet.findOrCreate({
+      where: { content: "console.log('Hello, World!');" },
+      defaults: { content: "console.log('Hello, World!');" }
     });
 
-    // If the snippet doesn't exist, create it
-    if (!existingSnippet) {
-      await Snippet.create({
-        content: "console.log('Hello, world!');"
-      });
+    if (createdHelloWorldSnippet) {
       console.log('Added "Hello, world!" snippet to the database.');
     } else {
       console.log('"Hello, world!" snippet already exists in the database.');
@@ -114,7 +128,7 @@ sequelize.sync()
 
     // Create top-level folders under 'Coordinator' if they don't exist
     const folderNames = ['agents', 'threads', 'snippets'];
-    const createdFolders: {[key: string]: any} = {}; // Store created folder instances
+    const createdFolders: {[key: string]: any} = {};
 
     for (const folderName of folderNames) {
         const [folder] = await FileItem.findOrCreate({
@@ -123,33 +137,39 @@ sequelize.sync()
         });
         createdFolders[folderName] = folder;
 
-        // Link initial tags to their corresponding folders
-        const tag = await Tag.findOne({ where: { name: folderName } });
+        // Link initial tags to their corresponding folders (if tag exists)
+        const tag = await Tag.findOne({ where: { name: folderName.slice(0, -1) } }); // e.g. 'agent' for 'agents'
         if (tag) {
-            await folder.addTag(tag);
-            console.log(`Linked tag "${folderName}" to folder "${folderName}".`);
+            const existingLink = await FileItemTag.findOne({
+              where: { fileItemId: folder.id, tagId: tag.id }
+            });
+            if (!existingLink) {
+              await folder.addTag(tag);
+              console.log(`Linked tag "${tag.name}" to folder "${folderName}".`);
+            }
         }
     }
 
     // Link the 'Hello, world!' snippet to a FileItem under 'snippets'
-    if (existingSnippet) { // Only link if the snippet was found or created
-        await FileItem.findOrCreate({
-            where: { name: 'hello_world.js', type: 'file', parentId: createdFolders['snippets'].id, snippetId: existingSnippet.id },
-            defaults: { name: 'hello_world.js', type: 'file', parentId: createdFolders['snippets'].id, snippetId: existingSnippet.id }
-        });
-    }
+     await FileItem.findOrCreate({
+        where: { name: 'hello_world.js', type: 'file', parentId: createdFolders['snippets'].id },
+        defaults: { name: 'hello_world.js', type: 'file', parentId: createdFolders['snippets'].id, snippetId: helloWorldSnippet.id }
+    });
+    console.log('Ensured "hello_world.js" file item exists and is linked to the snippet.');
+
+
     // Check and add initial tags
     for (const tagName of initialTags) {
-      const existingTag = await Tag.findOne({
-        where: { name: tagName }
+      await Tag.findOrCreate({
+        where: { name: tagName },
+        defaults: { name: tagName }
+      }).then(([tag, created]) => {
+        if (created) {
+          console.log(`Added tag: ${tagName}`);
+        } else {
+          console.log(`Tag "${tagName}" already exists.`);
+        }
       });
-
-      if (!existingTag) {
-        await Tag.create({ name: tagName });
-        console.log(`Added tag: ${tagName}`);
-      } else {
-        console.log(`Tag "${tagName}" already exists.`);
-      }
      }
 
   })

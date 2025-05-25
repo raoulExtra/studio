@@ -5,49 +5,13 @@ import { AppHeader } from "@/components/layout/app-header";
 import { FileExplorer } from "@/components/file-explorer/FileExplorer";
 import type { FileSystemItem } from "@/lib/types";
 import { useState, useEffect } from "react";
-// Removed: import { FileItem, Snippet } from '@/lib/database';
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-
-// Define mock data directly or import from a mock data file
-const mockFileSystemItems: FileSystemItem[] = [
-  {
-    id: "1",
-    name: "snippets",
-    type: "folder",
-    children: [
-      { id: "2", name: "greeting.js", type: "file", content: "console.log('Hello, World!');" },
-      { id: "3", name: "utility.ts", type: "file", content: "export const add = (a: number, b: number) => a + b;" },
-      {
-        id: "4",
-        name: "commands", // formerly "Work"
-        type: "folder",
-        children: [
-          { id: "5", name: "process-data.py", type: "file", content: "def process(data):\n  return data.upper()" },
-        ],
-      },
-    ],
-  },
-  {
-    id: "6",
-    name: "agents", // formerly "Pictures"
-    type: "folder",
-    children: [
-      { id: "7", name: "image-analyzer.js", type: "file", content: "// AI Agent for image analysis" },
-      { id: "8", name: "text-summarizer.py", type: "file", content: "# AI Agent for text summarization" },
-    ],
-  },
-  {
-    id: "9",
-    name: "threads",
-    type: "folder",
-    children: [],
-  },
-  { id: "10", name: "README.md", type: "file", content: "# Project Readme" },
-];
+import { getFileSystemItems } from "@/app/actions/file-system-actions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 
 export default function HomePage() {
@@ -55,20 +19,33 @@ export default function HomePage() {
   const [fileContent, setFileContent] = useState<string>("");
   const [commandInput, setCommandInput] = useState<string>("");
   const [commandOutput, setCommandOutput] = useState<string>("");
+  const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Removed: const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>([]);
-  // Removed: fetchFileSystemData function
-  // Removed: useEffect that called fetchFileSystemData
+  useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      try {
+        const items = await getFileSystemItems();
+        // The server action should return children of 'Coordinator' directly,
+        // or we find 'Coordinator' and use its children.
+        // Let's assume getFileSystemItems returns the items starting from under Coordinator.
+        setFileSystemItems(items);
+      } catch (error) {
+        console.error("Failed to load file system items:", error);
+        setFileSystemItems([]); // Set to empty or show error state
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
 
   const handleItemSelected = (item: FileSystemItem) => {
     setSelectedItem(item);
     if (item.type === "file") {
-      // Use content from mock data if available
-      if (item.content) {
-        setFileContent(item.content);
-      } else {
-        setFileContent("This file is empty or content is not available in mock data.");
-      }
+      setFileContent(item.content || "This file is empty or content is not available.");
     } else {
       setFileContent(""); // Clear content if a folder is selected
     }
@@ -85,8 +62,21 @@ export default function HomePage() {
       </header>
       <main className="flex-1 flex flex-col md:flex-row items-start p-4 md:p-8 space-y-6 md:space-y-0 md:space-x-6">
         <div className="w-full md:w-1/3 lg:w-1/4">
-          {/* Ensure FileExplorer uses mockFileSystemItems */}
-          <FileExplorer items={mockFileSystemItems} onItemSelected={handleItemSelected} title="Coordinator" description="Browse and manage your items." />
+          {isLoading ? (
+            <Card className="w-full max-w-md shadow-lg">
+              <CardHeader>
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+                <Skeleton className="h-8 w-full" />
+              </CardContent>
+            </Card>
+          ) : (
+            <FileExplorer items={fileSystemItems} onItemSelected={handleItemSelected} title="Coordinator" description="Browse and manage your items." />
+          )}
         </div>
         <div className="w-full md:w-2/3 lg:w-3/4 flex flex-col space-y-6">
           {selectedItem && selectedItem.type === 'file' ? (

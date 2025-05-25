@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
         'tedious': false,
         'mysql2': false,
         'oracledb': false,
+        'pg-hstore': false, // Added this line
       });
 
       // Merging new fallbacks with existing ones
