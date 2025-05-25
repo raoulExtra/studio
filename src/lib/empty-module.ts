@@ -1,3 +1,4 @@
+
 // eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-unused-vars
 function noop(_options?: unknown) {
   // This function is called when require('pg-hstore')({ sanitize: true }) is executed.
