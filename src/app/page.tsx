@@ -181,7 +181,7 @@ export default function HomePage() {
               const numVal = arg.example_value ? parseFloat(arg.example_value) : NaN;
               defaultValues[arg.argName] = isNaN(numVal) ? '' : numVal;
             } else {
-              defaultValues[arg.argName] = arg.example_value ?? ''; // Use ?? for nullish coalescing
+              defaultValues[arg.argName] = arg.example_value ?? '';
             }
           });
           resetProcessCmdForm(defaultValues);
@@ -256,29 +256,82 @@ export default function HomePage() {
     setCommandOutput("Processing command...");
 
     const processedArgumentValues: Record<string, any> = {};
-    let formIsValid = true;
+    let jsonParsingError = false;
+
     argumentDefinitions.forEach(argDef => {
       let value = data[argDef.argName];
       if (argDef.dataType === 'number') {
         const numValue = parseFloat(value);
         if (isNaN(numValue)) {
-          if (argDef.is_mandatory) value = null;
+          if (argDef.is_mandatory) value = null; // Will be caught by mandatory check
           else if (value === '' || value === null || value === undefined) value = null;
-          else value = null;
+          else value = null; // Invalid number if not empty and not mandatory
         } else { value = numValue; }
       } else if (argDef.dataType === 'json') {
-        try { value = JSON.parse(value); }
+        try { 
+            if (value === null || (typeof value === 'string' && value.trim() === '')) {
+                if (argDef.is_mandatory) {
+                    // This case will be caught by the mandatory check later
+                    value = null; 
+                } else {
+                    value = null; // Optional and empty is fine
+                }
+            } else {
+                value = JSON.parse(value);
+            }
+        }
         catch (e) {
+          // Only set error if mandatory or non-empty string was provided
           if(argDef.is_mandatory || (typeof value === 'string' && value.trim() !== '')) {
             toast({ title: "Invalid JSON", description: `Argument "${argDef.argName}" is not valid JSON.`, variant: "destructive" });
-            formIsValid = false; setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`); return;
-          } else { value = null; }
+            setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`);
+            jsonParsingError = true;
+          } else {
+            value = null; // Optional and empty/invalid is treated as null
+          }
         }
       }
       processedArgumentValues[argDef.argName] = value;
     });
 
-    if (!formIsValid) { setIsProcessingCommand(false); return; }
+    if (jsonParsingError) {
+      setIsProcessingCommand(false);
+      return;
+    }
+
+    let allMandatoryArgsProvided = true;
+    let missingMandatoryArgsMessages: string[] = [];
+
+    for (const argDef of argumentDefinitions) {
+      if (argDef.is_mandatory) {
+        const value = processedArgumentValues[argDef.argName];
+        let isMissing = false;
+        if (value === undefined || value === null) {
+          isMissing = true;
+        } else if (typeof value === 'string' && value.trim() === '') {
+          isMissing = true;
+        }
+        // Note: For boolean, false is a valid value. For number, 0 is valid.
+        // The checks above handle undefined, null, and empty strings.
+
+        if (isMissing) {
+          allMandatoryArgsProvided = false;
+          missingMandatoryArgsMessages.push(`Argument "${argDef.argName}" is mandatory and cannot be empty.`);
+        }
+      }
+    }
+
+    if (!allMandatoryArgsProvided) {
+      const errorMessage = missingMandatoryArgsMessages.join('\n');
+      setCommandOutput(`Error:\n${errorMessage}`);
+      toast({
+        title: "Input Error",
+        description: missingMandatoryArgsMessages[0] || "A mandatory argument is missing or empty.",
+        variant: "destructive",
+      });
+      setIsProcessingCommand(false);
+      return;
+    }
 
     try {
       const logResult = await addCommand(selectedCommandDef.name, processedArgumentValues);
@@ -293,31 +346,34 @@ export default function HomePage() {
         if (currentFileSystemItems.length > 0) {
           formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
         } else {
-          const allItemsForCheck = await getFileSystemItems();
+          // Check if the path itself was valid but empty, or invalid
+          const allItemsForCheck = await getFileSystemItems(); // Get all items to check path validity
           let pathSeemsValid = false;
           if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
-            pathSeemsValid = true;
+            pathSeemsValid = true; // Root path is always valid (even if empty)
           } else {
             const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
             let tempItems = allItemsForCheck;
-            let segmentFound = true;
+            let segmentFoundCurrentLoop = true;
             for (const seg of segments) {
                 const found = tempItems.find(i => i.name === seg && i.type === 'folder');
                 if (found) {
-                    tempItems = found.children || [];
-                    pathSeemsValid = true;
+                    tempItems = found.children || []; // Next level to check
+                    pathSeemsValid = true; // At least this part of the path is valid
                 } else {
-                    pathSeemsValid = false;
-                    segmentFound = false;
+                    pathSeemsValid = false; // Segment not found
+                    segmentFoundCurrentLoop = false;
                     break;
                 }
             }
-             if (segments.length > 0 && !segmentFound && !pathSeemsValid) {
-             } else if (segments.length > 0 && segmentFound) {
-                pathSeemsValid = true;
+            // If all segments were processed and found, the path is valid up to the last segment
+             if (segments.length > 0 && !segmentFoundCurrentLoop) {
+                pathSeemsValid = false; // Path is invalid if a segment was not found
+             } else if (segments.length > 0 && segmentFoundCurrentLoop) {
+                pathSeemsValid = true; // Path is valid if all segments were found
              }
           }
-
+          
           if (dirPath && dirPath !== '/' && dirPath.trim() !== '' && !pathSeemsValid && currentFileSystemItems.length === 0) {
              formattedItems = `Directory "${dirPath}" not found.`;
           } else {
@@ -327,46 +383,39 @@ export default function HomePage() {
 
         setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
         toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems();
+        await fetchFsItems(); // Refresh main file explorer
       } else if (selectedCommandDef.name === 'md') {
         const dirPath = processedArgumentValues.path as string;
-        if (!dirPath) {
-          setCommandOutput(`Error: Path argument is missing for 'md' command.\n\n--- Log Entry ---\n${outputMessage}`);
-          toast({ title: "MD Error", description: "Path argument is missing.", variant: "destructive" });
+        // Mandatory path check already happened above
+        toast({ title: "Creating Directory", description: `Attempting to create directory: ${dirPath}...` });
+        const mdResult = await createDirectory(dirPath);
+        if (mdResult.success) {
+          setCommandOutput(`${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+          toast({ title: "Directory Created", description: mdResult.message });
+          await fetchFsItems();
         } else {
-          toast({ title: "Creating Directory", description: `Attempting to create directory: ${dirPath}...` });
-          const mdResult = await createDirectory(dirPath);
-          if (mdResult.success) {
-            setCommandOutput(`${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
-            toast({ title: "Directory Created", description: mdResult.message });
-            await fetchFsItems();
-          } else {
-            setCommandOutput(`Error creating directory: ${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
-            toast({ title: "MD Error", description: mdResult.message, variant: "destructive" });
-          }
+          setCommandOutput(`Error creating directory: ${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+          toast({ title: "MD Error", description: mdResult.message, variant: "destructive" });
         }
       } else if (selectedCommandDef.name === 'rd') {
         const dirPath = processedArgumentValues.path as string;
-        if (!dirPath) {
-          setCommandOutput(`Error: Path argument is missing for 'rd' command.\n\n--- Log Entry ---\n${outputMessage}`);
-          toast({ title: "RD Error", description: "Path argument is missing.", variant: "destructive" });
+        // Mandatory path check already happened above
+        toast({ title: "Removing Directory", description: `Attempting to remove directory: ${dirPath}...` });
+        const rdResult = await removeDirectory(dirPath);
+        if (rdResult.success) {
+          setCommandOutput(`${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+          toast({ title: "Directory Removed", description: rdResult.message });
+          await fetchFsItems();
         } else {
-          toast({ title: "Removing Directory", description: `Attempting to remove directory: ${dirPath}...` });
-          const rdResult = await removeDirectory(dirPath);
-          if (rdResult.success) {
-            setCommandOutput(`${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
-            toast({ title: "Directory Removed", description: rdResult.message });
-            await fetchFsItems();
-          } else {
-            setCommandOutput(`Error removing directory: ${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
-            toast({ title: "RD Error", description: rdResult.message, variant: "destructive" });
-          }
+          setCommandOutput(`Error removing directory: ${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+          toast({ title: "RD Error", description: rdResult.message, variant: "destructive" });
         }
       } else {
         setCommandOutput(outputMessage);
         toast({ title: "Command Logged", description: `Command "${selectedCommandDef.name}" was successfully logged.` });
       }
 
+      // Reset form with example values
       const defaultValues: CommandFormValues = {};
       argumentDefinitions.forEach(arg => {
         if (arg.dataType === 'boolean') defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
@@ -374,9 +423,10 @@ export default function HomePage() {
             const numVal = arg.example_value ? parseFloat(arg.example_value) : NaN;
             defaultValues[arg.argName] = isNaN(numVal) ? '' : numVal;
         }
-        else defaultValues[arg.argName] = arg.example_value ?? ''; // Use ?? for nullish coalescing
+        else defaultValues[arg.argName] = arg.example_value ?? '';
       });
       resetProcessCmdForm(defaultValues);
+
     } catch (error) {
       console.error("Error processing command:", error);
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
@@ -393,11 +443,11 @@ export default function HomePage() {
       case 'string':
         return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false }} render={({ field }) => <Input {...field} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />} />;
       case 'number':
-        return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false, validate: (value) => argDef.is_mandatory || value === '' || value === null || !isNaN(parseFloat(value)) || 'Must be a number or empty for optional.'}} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(e.target.value === '' && !argDef.is_mandatory ? '' : e.target.valueAsNumber)} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />} />;
+        return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false, validate: (value) => argDef.is_mandatory || value === '' || value === null || value === undefined || !isNaN(parseFloat(value)) || 'Must be a number or empty for optional.'}} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(e.target.value === '' && !argDef.is_mandatory ? '' : e.target.valueAsNumber)} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />} />;
       case 'boolean':
-        return <Controller {...commonProps} render={({ field }) => <div className="flex items-center space-x-2 mt-2"><Checkbox id={argDef.argName} checked={field.value} onCheckedChange={field.onChange} disabled={isProcessingCommand} /><Label htmlFor={argDef.argName} className="text-sm font-normal">{argDef.arg_description || argDef.argName}{argDef.is_mandatory ? '*' : ''}</Label></div>} />;
+        return <Controller {...commonProps} render={({ field }) => <div className="flex items-center space-x-2 mt-2"><Checkbox id={argDef.argName} checked={!!field.value} onCheckedChange={field.onChange} disabled={isProcessingCommand} /><Label htmlFor={argDef.argName} className="text-sm font-normal">{argDef.arg_description || argDef.argName}{argDef.is_mandatory ? '*' : ''}</Label></div>} />;
       case 'json':
-        return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false, validate: (value) => { if (!value && !argDef.is_mandatory) return true; try { JSON.parse(value); return true; } catch (e) { return "Invalid JSON format."; }}}} render={({ field }) => <Textarea {...field} placeholder={argDef.example_value || `Enter JSON for ${argDef.argName}`} className="mt-1 min-h-[80px] font-mono text-sm" rows={3} disabled={isProcessingCommand} />} />;
+        return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false, validate: (value) => { if ((value === '' || value === null || value === undefined) && !argDef.is_mandatory) return true; try { JSON.parse(value); return true; } catch (e) { return "Invalid JSON format."; }}}} render={({ field }) => <Textarea {...field} placeholder={argDef.example_value || `Enter JSON for ${argDef.argName}`} className="mt-1 min-h-[80px] font-mono text-sm" rows={3} disabled={isProcessingCommand} />} />;
       default: return <p className="text-destructive text-sm">Unsupported data type: {argDef.dataType}</p>;
     }
   };
@@ -754,3 +804,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+
