@@ -1,60 +1,54 @@
 
 'use server';
 
-import { FileItem as DbFileItem, Snippet as DbSnippet, sequelize } from "@/lib/database";
-import type { FileSystemItem, FileSystemItemType } from "@/lib/types";
+import { getDb } from '@/lib/sqlite';
+import type { FileSystemItem, FileSystemItemType } from '@/lib/types';
+
+interface DbFileItem {
+  id: number;
+  name: string;
+  type: FileSystemItemType;
+  parentId: number | null;
+  content?: string | null;
+}
 
 // Helper function to recursively build the tree
 function buildTree(items: DbFileItem[], parentId: number | null): FileSystemItem[] {
   return items
     .filter((item) => item.parentId === parentId)
     .map((item) => {
-      const children = item.type === 'folder' ? buildTree(items, item.id as number) : undefined;
-      // Ensure 'id' is converted to string as expected by FileSystemItem type
+      const children = item.type === 'folder' ? buildTree(items, item.id) : undefined;
       const mappedItem: FileSystemItem = {
-        id: String(item.id),
+        id: String(item.id), // Ensure id is string for FileSystemItem
         name: item.name,
-        type: item.type as FileSystemItemType,
-        content: item.associatedSnippet?.content || (item.type === 'file' ? '' : undefined),
+        type: item.type,
+        content: item.content || (item.type === 'file' ? '' : undefined), // Provide empty string for files if content is null
         children: children?.length ? children : undefined, // Only include children if they exist
       };
       return mappedItem;
+    })
+    .sort((a, b) => { // Enhanced sorting: folders first, then by name
+      if (a.type === 'folder' && b.type !== 'folder') return -1;
+      if (a.type !== 'folder' && b.type === 'folder') return 1;
+      return a.name.localeCompare(b.name);
     });
 }
 
 export async function getFileSystemItems(): Promise<FileSystemItem[]> {
   try {
-    // Ensure database is synchronized before querying, especially if it's being created on the fly.
-    // In a production setup, migrations would handle schema, and sync might not be needed here.
-    await sequelize.sync(); 
+    const db = await getDb(); // This also initializes and seeds if necessary
     
-    const dbItems = await DbFileItem.findAll({
-      include: [{
-        model: DbSnippet,
-        as: 'associatedSnippet',
-        attributes: ['content'], // Only fetch content
-      }],
-      order: [['name', 'ASC']], // Optional: order items by name
-    });
-
-    // Convert raw Sequelize model instances to plain objects
-    const plainItems = dbItems.map(item => item.get({ plain: true })) as (DbFileItem & { associatedSnippet?: DbSnippet })[];
+    // Fetch all items. The buildTree function will handle nesting.
+    const dbItems = await db.all<DbFileItem[]>('SELECT id, name, type, parentId, content FROM file_system_items');
     
-    // Filter for top-level items (parentId is null) and build the tree from there.
-    // The `buildTree` function will handle nesting.
-    // The root of our display is the 'Coordinator' folder, which should be the only one with parentId null.
-    const coordinatorFolder = plainItems.find(item => item.name === 'Coordinator' && item.parentId === null);
-
-    if (coordinatorFolder) {
-        // If Coordinator folder exists, build its children
-        return buildTree(plainItems, coordinatorFolder.id as number);
-    }
-    
-    // Fallback or if 'Coordinator' is not the absolute root and we want all top-level items
-    return buildTree(plainItems, null);
+    // Build the tree starting from top-level items (parentId is null)
+    const tree = buildTree(dbItems, null);
+    return tree;
 
   } catch (error) {
-    console.error("Failed to fetch file system items:", error);
-    return []; // Return empty array on error
+    console.error("Failed to fetch file system items from database:", error);
+    // In case of an error, return an empty array.
+    // Consider more sophisticated error handling for production.
+    return []; 
   }
 }
