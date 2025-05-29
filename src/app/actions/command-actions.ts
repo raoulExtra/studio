@@ -2,7 +2,7 @@
 'use server';
 
 import { getDb } from '@/lib/sqlite';
-import type { LoggedCommand, CommandDefinition } from '@/lib/types';
+import type { LoggedCommand, CommandDefinition, ArgumentDefinition } from '@/lib/types';
 
 /**
  * Adds a new command execution to the log.
@@ -78,9 +78,9 @@ export async function getCommandDefinitions(): Promise<CommandDefinition[]> {
  * @param commandDefinitionId The ID of the command definition.
  * @returns A promise that resolves to an array of argument definitions.
  */
-export async function getArgumentDefinitions(commandDefinitionId: number): Promise<import('@/lib/types').ArgumentDefinition[]> {
+export async function getArgumentDefinitions(commandDefinitionId: number): Promise<ArgumentDefinition[]> {
     const db = await getDb();
-    const args = await db.all<import('@/lib/types').ArgumentDefinition[]>(
+    const args = await db.all<ArgumentDefinition[]>(
         'SELECT id, command_definition_id as commandDefinitionId, arg_name as argName, arg_description as argDescription, is_mandatory as isMandatory, example_value as exampleValue, data_type as dataType FROM argument_definitions WHERE command_definition_id = ? ORDER BY id ASC',
         commandDefinitionId
     );
