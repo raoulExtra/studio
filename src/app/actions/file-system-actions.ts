@@ -196,14 +196,29 @@ export async function removeDirectory(fullPath: string): Promise<{ success: bool
   const dirToRemove = await db.get<DbFileItem>(
     'SELECT id, name, type FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
     dirToRemoveName,
-    'folder',
+    'folder', // Initially query for type 'folder'
     parentId
   );
 
   if (!dirToRemove) {
+     // If not found as a folder, check if it exists as a file to give a more specific error
+    const itemExistsAsFile = await db.get<DbFileItem>(
+        'SELECT id, name, type FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
+        dirToRemoveName,
+        'file',
+        parentId
+    );
+    if (itemExistsAsFile) {
+        return { success: false, message: `Item "${normalizedPath}" is a file, not a directory. Cannot remove with 'rd'.` };
+    }
     return { success: false, message: `Directory "${normalizedPath}" not found.` };
   }
+  
+  // This check is now more robust because we first specifically look for a folder.
+  // If dirToRemove is found, it's guaranteed to be a folder due to the query above.
+  // However, keeping an explicit check in case the query was broader is not harmful.
   if (dirToRemove.type !== 'folder') {
+      // This case should ideally be caught by the specific queries above.
       return { success: false, message: `Item "${normalizedPath}" is not a directory.` };
   }
 
@@ -222,6 +237,7 @@ export async function removeDirectory(fullPath: string): Promise<{ success: bool
     if (result.changes && result.changes > 0) {
       return { success: true, message: `Directory "${normalizedPath}" removed successfully.` };
     } else {
+      // This case might happen if the ID was found but delete affected 0 rows, which is unusual.
       return { success: false, message: `Failed to remove directory "${normalizedPath}" from database. No rows affected.` };
     }
   } catch (error) {
@@ -230,3 +246,4 @@ export async function removeDirectory(fullPath: string): Promise<{ success: bool
     return { success: false, message: `Failed to remove directory: ${errorMessage}` };
   }
 }
+
