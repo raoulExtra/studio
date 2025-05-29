@@ -112,6 +112,12 @@ async function initializeDb(): Promise<Database> {
     if (mdId) {
         await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', mdId, 'path', 'The full path of the new directory (e.g., /new_folder or /parent/new_folder).', 1, '/new_folder', 'string');
     }
+
+    result = await newDbInstance.run('INSERT INTO command_definitions (name, description) VALUES (?, ?)', 'rd', 'Removes an empty directory.');
+    const rdId = result.lastID;
+    if (rdId) {
+        await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', rdId, 'path', 'The full path of the directory to remove (e.g., /empty_folder).', 1, '/empty_folder', 'string');
+    }
   }
   
   const loggedCmdCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM commands');

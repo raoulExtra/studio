@@ -106,15 +106,15 @@ export async function createDirectory(fullPath: string): Promise<{ success: bool
     let currentParentId: number | null = null;
     for (const segment of segments) {
       const foundParent = await db.get<DbFileItem>(
-        'SELECT id FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
+        'SELECT id FROM file_system_items WHERE name = ? AND type = ? AND (parentId IS NULL OR parentId = ?)',
         segment,
         'folder',
-        currentParentId
+        currentParentId 
       );
       if (foundParent) {
         currentParentId = foundParent.id;
       } else {
-        return { success: false, message: `Parent path segment "${segment}" not found.` };
+        return { success: false, message: `Parent path segment "${segment}" not found or is not a folder.` };
       }
     }
     parentId = currentParentId;
@@ -157,3 +157,76 @@ export async function createDirectory(fullPath: string): Promise<{ success: bool
   }
 }
 
+export async function removeDirectory(fullPath: string): Promise<{ success: boolean, message: string }> {
+  const db = await getDb();
+  const normalizedPath = fullPath.replace(/^\/+|\/+$/g, ''); // Remove leading/trailing slashes
+
+  if (!normalizedPath) {
+    return { success: false, message: "Path cannot be empty." };
+  }
+
+  const segments = normalizedPath.split('/');
+  const dirToRemoveName = segments.pop();
+
+  if (!dirToRemoveName) {
+    return { success: false, message: "Invalid path format for directory to remove." };
+  }
+
+  let parentId: number | null = null;
+  if (segments.length > 0) {
+    // Find parent directory to determine the ID of the directory to remove
+    let currentParentId: number | null = null;
+    for (const segment of segments) {
+      const foundParent = await db.get<DbFileItem>(
+        'SELECT id FROM file_system_items WHERE name = ? AND type = ? AND (parentId IS NULL OR parentId = ?)',
+        segment,
+        'folder',
+        currentParentId
+      );
+      if (foundParent) {
+        currentParentId = foundParent.id;
+      } else {
+        return { success: false, message: `Parent path segment "${segment}" not found when trying to locate directory for removal.` };
+      }
+    }
+    parentId = currentParentId;
+  }
+
+  // Find the directory to remove
+  const dirToRemove = await db.get<DbFileItem>(
+    'SELECT id, name, type FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
+    dirToRemoveName,
+    'folder',
+    parentId
+  );
+
+  if (!dirToRemove) {
+    return { success: false, message: `Directory "${normalizedPath}" not found.` };
+  }
+  if (dirToRemove.type !== 'folder') {
+      return { success: false, message: `Item "${normalizedPath}" is not a directory.` };
+  }
+
+  // Check if the directory is empty
+  const childrenCount = await db.get<{ count: number }>(
+    'SELECT COUNT(*) as count FROM file_system_items WHERE parentId = ?',
+    dirToRemove.id
+  );
+
+  if (childrenCount && childrenCount.count > 0) {
+    return { success: false, message: `Directory "${dirToRemove.name}" is not empty.` };
+  }
+
+  try {
+    const result = await db.run('DELETE FROM file_system_items WHERE id = ?', dirToRemove.id);
+    if (result.changes && result.changes > 0) {
+      return { success: true, message: `Directory "${normalizedPath}" removed successfully.` };
+    } else {
+      return { success: false, message: `Failed to remove directory "${normalizedPath}" from database. No rows affected.` };
+    }
+  } catch (error) {
+    console.error("Error removing directory:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown database error during removal.";
+    return { success: false, message: `Failed to remove directory: ${errorMessage}` };
+  }
+}

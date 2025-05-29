@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getFileSystemItems, createDirectory } from "@/app/actions/file-system-actions";
+import { getFileSystemItems, createDirectory, removeDirectory } from "@/app/actions/file-system-actions";
 import { addCommand, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
@@ -228,44 +228,45 @@ export default function HomePage() {
         if (currentFileSystemItems.length > 0) {
           formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
         } else {
+          // Check if the path actually exists but is just empty
           const allItemsForCheck = await getFileSystemItems(); 
           let pathSeemsValid = false;
           if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
-            pathSeemsValid = true; 
+            pathSeemsValid = true; // Root always exists
           } else {
             const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
             let tempItems = allItemsForCheck;
-            let segmentFound = true;
+            let segmentFound = true; // assume found until proven otherwise for the current segment
             for (const seg of segments) {
                 const found = tempItems.find(i => i.name === seg && i.type === 'folder');
-                if (found && found.children) {
-                    tempItems = found.children;
-                    pathSeemsValid = true;
-                } else if (found && !found.children) { 
-                    pathSeemsValid = true;
-                    break;
-                }
-                 else {
+                if (found) { // Segment is a folder
+                    tempItems = found.children || []; // If it has children, explore them, else it's an empty folder
+                    pathSeemsValid = true; // Path segment is valid
+                } else { // Segment not found or not a folder
                     pathSeemsValid = false;
                     segmentFound = false;
                     break;
                 }
             }
              if (segments.length > 0 && !segmentFound && !pathSeemsValid) { 
+                 // Path is invalid, it doesn't exist.
              } else if (segments.length > 0 && segmentFound) {
+                // Path segments were all found and were folders.
                 pathSeemsValid = true; 
              }
           }
+
+          // Message generation logic based on path validity and item count
           if (dirPath && dirPath !== '/' && dirPath.trim() !== '' && !pathSeemsValid && currentFileSystemItems.length === 0) {
-             formattedItems = `Directory "${dirPath}" not found or is empty.`;
-          } else {
-            formattedItems = `No items found in "${dirPath || '(root)'}".`;
+             formattedItems = `Directory "${dirPath}" not found.`;
+          } else { // Path is valid (could be root, or a found folder)
+            formattedItems = `No items found in "${dirPath || '(root)'}".`; // This message means the directory exists but is empty.
           }
         }
 
         setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
         toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems(); 
+        await fetchFsItems(); // Refresh the main file explorer
       } else if (selectedCommandDef.name === 'md') {
         const dirPath = processedArgumentValues.path as string;
         if (!dirPath) {
@@ -283,11 +284,29 @@ export default function HomePage() {
             toast({ title: "MD Error", description: mdResult.message, variant: "destructive" });
           }
         }
+      } else if (selectedCommandDef.name === 'rd') {
+        const dirPath = processedArgumentValues.path as string;
+        if (!dirPath) {
+          setCommandOutput(`Error: Path argument is missing for 'rd' command.\n\n--- Log Entry ---\n${outputMessage}`);
+          toast({ title: "RD Error", description: "Path argument is missing.", variant: "destructive" });
+        } else {
+          toast({ title: "Removing Directory", description: `Attempting to remove directory: ${dirPath}...` });
+          const rdResult = await removeDirectory(dirPath);
+          if (rdResult.success) {
+            setCommandOutput(`${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+            toast({ title: "Directory Removed", description: rdResult.message });
+            await fetchFsItems(); // Refresh file explorer
+          } else {
+            setCommandOutput(`Error removing directory: ${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+            toast({ title: "RD Error", description: rdResult.message, variant: "destructive" });
+          }
+        }
       } else {
         setCommandOutput(outputMessage);
         toast({ title: "Command Logged", description: `Command "${selectedCommandDef.name}" was successfully logged.` });
       }
 
+      // Reset form with default example values
       const defaultValues: CommandFormValues = {};
       argumentDefinitions.forEach(arg => {
         if (arg.dataType === 'boolean') defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
