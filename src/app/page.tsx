@@ -35,6 +35,9 @@ type DefineCommandFormValues = {
 };
 
 function formatFileSystemItemsToString(items: FileSystemItem[], indentLevel = 0): string {
+  if (items.length === 0 && indentLevel === 0) { // Check if root call and no items
+    // This case handled by caller now
+  }
   let output = "";
   const indentation = "  ".repeat(indentLevel);
   for (const item of items) {
@@ -92,10 +95,10 @@ export default function HomePage() {
     name: "arguments",
   });
 
-  const fetchFsItems = useCallback(async () => {
+  const fetchFsItems = useCallback(async (targetPath?: string) => {
     setIsLoadingFileSystem(true);
     try {
-      const items = await getFileSystemItems();
+      const items = await getFileSystemItems(targetPath); // Pass targetPath here
       setFileSystemItems(items);
     } catch (error) {
       console.error("Error fetching file system items:", error);
@@ -128,7 +131,7 @@ export default function HomePage() {
   }, [toast]);
 
   useEffect(() => {
-    fetchFsItems();
+    fetchFsItems(); // Load root by default
     fetchCmdDefs();
   }, [fetchFsItems, fetchCmdDefs]);
 
@@ -216,12 +219,60 @@ export default function HomePage() {
       let outputMessage = `Command "${selectedCommandDef.name}" logged with ID: ${logResult.id}. Arguments: ${JSON.stringify(processedArgumentValues, null, 2)}`;
       
       if (selectedCommandDef.name === 'list_files') {
-        toast({ title: "Listing Files", description: "Fetching file system structure..." });
-        const currentFileSystemItems = await getFileSystemItems();
-        const formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
-        setCommandOutput(`--- File System List ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
-        toast({ title: "Files Listed & Command Logged", description: `File structure displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems();
+        const dirPath = processedArgumentValues.directory_path as string | undefined;
+        toast({ title: "Listing Files", description: `Fetching file system structure for path: ${dirPath || '(root)'}...` });
+        
+        const currentFileSystemItems = await getFileSystemItems(dirPath);
+        let formattedItems = "";
+        if (currentFileSystemItems.length > 0) {
+          formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
+        } else {
+           // Check if the path was valid but empty, or invalid
+          const allItemsForCheck = await getFileSystemItems(); // Get root to infer path validity
+          let pathSeemsValid = false;
+          if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
+            pathSeemsValid = true; // Root is always valid
+          } else {
+            const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
+            let tempItems = allItemsForCheck;
+            let segmentFound = true;
+            for (const seg of segments) {
+                const found = tempItems.find(i => i.name === seg && i.type === 'folder');
+                if (found && found.children) {
+                    tempItems = found.children;
+                    pathSeemsValid = true;
+                } else if (found && !found.children) { // Found folder but it's empty
+                    pathSeemsValid = true;
+                    break;
+                }
+                 else {
+                    pathSeemsValid = false;
+                    segmentFound = false;
+                    break;
+                }
+            }
+             if (segments.length > 0 && !segmentFound && !pathSeemsValid) { // Check if any segment not found
+                // path is invalid if not all segments resolved to a folder
+             } else if (segments.length > 0 && segmentFound) {
+                pathSeemsValid = true; // Path points to an existing (possibly empty) folder
+             }
+
+          }
+
+          if (dirPath && dirPath !== '/' && dirPath.trim() !== '' && !pathSeemsValid && currentFileSystemItems.length === 0) {
+            // Heuristic: if a path was given, and no items were returned, AND the path doesn't seem to resolve in a full listing
+            // It implies the path was invalid. Note: getFileSystemItems already returns [] for invalid paths.
+            // This specific check for output message might be redundant if getFileSystemItems is robust.
+            // Simplified: if currentFileSystemItems is empty AND a path was specified, assume path not found or empty.
+             formattedItems = `Directory "${dirPath}" not found or is empty.`;
+          } else {
+            formattedItems = "No items found.";
+          }
+        }
+
+        setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
+        toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
+        await fetchFsItems(); // Refresh main file explorer (root)
       } else {
         setCommandOutput(outputMessage);
         toast({ title: "Command Logged", description: `Command "${selectedCommandDef.name}" was successfully logged.` });

@@ -34,21 +34,52 @@ function buildTree(items: DbFileItem[], parentId: number | null): FileSystemItem
     });
 }
 
-export async function getFileSystemItems(): Promise<FileSystemItem[]> {
+export async function getFileSystemItems(targetPathString?: string): Promise<FileSystemItem[]> {
   try {
-    const db = await getDb(); // This also initializes and seeds if necessary
-    
-    // Fetch all items. The buildTree function will handle nesting.
+    const db = await getDb();
     const dbItems = await db.all<DbFileItem[]>('SELECT id, name, type, parentId, content FROM file_system_items');
+
+    let startNodeId: number | null = null;
+    let pathResolved = true;
+
+    if (targetPathString && targetPathString !== '/' && targetPathString.trim() !== '') {
+      const segments = targetPathString.replace(/^\/+|\/+$/g, '').split('/'); // Normalize path and split
+      let currentParentId: number | null = null;
+      let pathFound = true;
+
+      for (const segment of segments) {
+        const foundItem = dbItems.find(
+          (item) => item.name === segment && item.parentId === currentParentId && item.type === 'folder'
+        );
+        if (foundItem) {
+          currentParentId = foundItem.id;
+        } else {
+          pathFound = false;
+          break;
+        }
+      }
+      if (pathFound) {
+        startNodeId = currentParentId;
+      } else {
+        // Path not fully resolved or invalid
+        pathResolved = false;
+      }
+    } else {
+      // Root directory or empty path means list from root
+      startNodeId = null;
+    }
     
-    // Build the tree starting from top-level items (parentId is null)
-    const tree = buildTree(dbItems, null);
+    if (!pathResolved) {
+        // If path was specified but not resolved, return empty array.
+        // This indicates "directory not found" to the caller.
+        return [];
+    }
+
+    const tree = buildTree(dbItems, startNodeId);
     return tree;
 
   } catch (error) {
     console.error("Failed to fetch file system items from database:", error);
-    // In case of an error, return an empty array.
-    // Consider more sophisticated error handling for production.
     return []; 
   }
 }
