@@ -19,7 +19,7 @@ import { getFileSystemItems, createDirectory, removeDirectory } from "@/app/acti
 import { addCommand, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition, updateFullCommandDefinition } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, Edit3, Settings2 } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, Edit3 } from "lucide-react";
 
 type CommandFormValues = Record<string, any>;
 
@@ -40,7 +40,7 @@ type UpdateCommandFormValues = DefineCommandFormValues;
 
 
 function formatFileSystemItemsToString(items: FileSystemItem[], indentLevel = 0): string {
-  if (items.length === 0 && indentLevel === 0) { 
+  if (items.length === 0 && indentLevel === 0) {
     // This case handled by caller now
   }
   let output = "";
@@ -57,20 +57,20 @@ function formatFileSystemItemsToString(items: FileSystemItem[], indentLevel = 0)
 export default function HomePage() {
   const [selectedItem, setSelectedItem] = useState<FileSystemItem | null>(null);
   const [fileContent, setFileContent] = useState<string>("");
-  
+
   const [commandOutput, setCommandOutput] = useState<string>("");
-  
+
   const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>([]);
   const [isLoadingFileSystem, setIsLoadingFileSystem] = useState(true);
   const [isProcessingCommand, setIsProcessingCommand] = useState(false);
   const [isDefiningCommand, setIsDefiningCommand] = useState(false);
   const [isUpdatingCommand, setIsUpdatingCommand] = useState(false);
-  
+
   const [commandDefinitions, setCommandDefinitions] = useState<CommandDefinition[]>([]);
   const [isLoadingCommandDefs, setIsLoadingCommandDefs] = useState(true);
   const [selectedCommandDef, setSelectedCommandDef] = useState<CommandDefinition | null>(null);
   const [selectedCommandForUpdate, setSelectedCommandForUpdate] = useState<CommandDefinition | null>(null);
-  
+
   const [argumentDefinitions, setArgumentDefinitions] = useState<ArgumentDefinition[]>([]); // For Process Command
   const [isLoadingArgDefs, setIsLoadingArgDefs] = useState(false); // For Process Command
   const [isLoadingUpdateFormDetails, setIsLoadingUpdateFormDetails] = useState(false);
@@ -78,19 +78,19 @@ export default function HomePage() {
 
   const { toast } = useToast();
 
-  const { 
-    control: processCmdControl, 
-    handleSubmit: handleProcessCmdSubmit, 
-    reset: resetProcessCmdForm, 
-    formState: { errors: processCmdErrors } 
+  const {
+    control: processCmdControl,
+    handleSubmit: handleProcessCmdSubmit,
+    reset: resetProcessCmdForm,
+    formState: { errors: processCmdErrors }
   } = useForm<CommandFormValues>({ defaultValues: {} });
 
-  const { 
-    control: defineCmdControl, 
-    handleSubmit: handleDefineCmdSubmit, 
-    reset: resetDefineCmdForm, 
+  const {
+    control: defineCmdControl,
+    handleSubmit: handleDefineCmdSubmit,
+    reset: resetDefineCmdForm,
     register: registerDefineCmdField,
-    formState: { errors: defineCmdErrors } 
+    formState: { errors: defineCmdErrors }
   } = useForm<DefineCommandFormValues>({
     defaultValues: {
       commandName: "",
@@ -104,12 +104,12 @@ export default function HomePage() {
     name: "arguments",
   });
 
-  const { 
-    control: updateCmdControl, 
-    handleSubmit: handleUpdateCmdSubmit, 
-    reset: resetUpdateCmdForm, 
+  const {
+    control: updateCmdControl,
+    handleSubmit: handleUpdateCmdSubmit,
+    reset: resetUpdateCmdForm,
     register: registerUpdateCmdField,
-    formState: { errors: updateCmdErrors } 
+    formState: { errors: updateCmdErrors }
   } = useForm<UpdateCommandFormValues>({
     defaultValues: {
       commandName: "",
@@ -118,7 +118,7 @@ export default function HomePage() {
     },
   });
 
-  const { fields: updateArgFields, append: appendUpdateArgument, remove: removeUpdateArgument, replace: replaceUpdateArguments } = useFieldArray({
+  const { fields: updateArgFields, append: appendUpdateArgument, remove: removeUpdateArgument } = useFieldArray({
     control: updateCmdControl,
     name: "arguments",
   });
@@ -127,7 +127,7 @@ export default function HomePage() {
   const fetchFsItems = useCallback(async (targetPath?: string) => {
     setIsLoadingFileSystem(true);
     try {
-      const items = await getFileSystemItems(targetPath); 
+      const items = await getFileSystemItems(targetPath);
       setFileSystemItems(items);
     } catch (error) {
       console.error("Error fetching file system items:", error);
@@ -136,7 +136,7 @@ export default function HomePage() {
         description: "Could not load file system items.",
         variant: "destructive",
       });
-      setFileSystemItems([]); 
+      setFileSystemItems([]);
     } finally {
       setIsLoadingFileSystem(false);
     }
@@ -160,7 +160,7 @@ export default function HomePage() {
   }, [toast]);
 
   useEffect(() => {
-    fetchFsItems(); 
+    fetchFsItems();
     fetchCmdDefs();
   }, [fetchFsItems, fetchCmdDefs]);
 
@@ -169,7 +169,7 @@ export default function HomePage() {
     if (selectedCommandDef) {
       async function fetchArgDefs() {
         setIsLoadingArgDefs(true);
-        setArgumentDefinitions([]); 
+        setArgumentDefinitions([]);
         const defaultValues: CommandFormValues = {};
         try {
           const argDefs = await getArgumentDefinitions(selectedCommandDef.id);
@@ -181,10 +181,10 @@ export default function HomePage() {
               const numVal = arg.example_value ? parseFloat(arg.example_value) : NaN;
               defaultValues[arg.argName] = isNaN(numVal) ? '' : numVal;
             } else {
-              defaultValues[arg.argName] = arg.example_value || '';
+              defaultValues[arg.argName] = arg.example_value ?? ''; // Use ?? for nullish coalescing
             }
           });
-          resetProcessCmdForm(defaultValues); 
+          resetProcessCmdForm(defaultValues);
         } catch (error) {
           console.error(`Error fetching argument definitions for ${selectedCommandDef.name}:`, error);
           toast({
@@ -199,7 +199,7 @@ export default function HomePage() {
       fetchArgDefs();
     } else {
       setArgumentDefinitions([]);
-      resetProcessCmdForm({}); 
+      resetProcessCmdForm({});
     }
   }, [selectedCommandDef, resetProcessCmdForm, toast]);
 
@@ -243,7 +243,7 @@ export default function HomePage() {
     if (item.type === "file") {
       setFileContent(item.content || "This file is empty or content is not available.");
     } else {
-      setFileContent(""); 
+      setFileContent("");
     }
   };
 
@@ -262,16 +262,16 @@ export default function HomePage() {
       if (argDef.dataType === 'number') {
         const numValue = parseFloat(value);
         if (isNaN(numValue)) {
-          if (argDef.is_mandatory) value = null; 
-          else if (value === '' || value === null || value === undefined) value = null; 
-          else value = null; 
+          if (argDef.is_mandatory) value = null;
+          else if (value === '' || value === null || value === undefined) value = null;
+          else value = null;
         } else { value = numValue; }
       } else if (argDef.dataType === 'json') {
-        try { value = JSON.parse(value); } 
+        try { value = JSON.parse(value); }
         catch (e) {
           if(argDef.is_mandatory || (typeof value === 'string' && value.trim() !== '')) {
             toast({ title: "Invalid JSON", description: `Argument "${argDef.argName}" is not valid JSON.`, variant: "destructive" });
-            formIsValid = false; setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`); return; 
+            formIsValid = false; setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`); return;
           } else { value = null; }
         }
       }
@@ -283,51 +283,51 @@ export default function HomePage() {
     try {
       const logResult = await addCommand(selectedCommandDef.name, processedArgumentValues);
       let outputMessage = `Command "${selectedCommandDef.name}" logged with ID: ${logResult.id}. Arguments: ${JSON.stringify(processedArgumentValues, null, 2)}`;
-      
+
       if (selectedCommandDef.name === 'list_files') {
         const dirPath = processedArgumentValues.directory_path as string | undefined;
         toast({ title: "Listing Files", description: `Fetching file system structure for path: ${dirPath || '(root)'}...` });
-        
+
         const currentFileSystemItems = await getFileSystemItems(dirPath);
         let formattedItems = "";
         if (currentFileSystemItems.length > 0) {
           formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
         } else {
-          const allItemsForCheck = await getFileSystemItems(); 
+          const allItemsForCheck = await getFileSystemItems();
           let pathSeemsValid = false;
           if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
-            pathSeemsValid = true; 
+            pathSeemsValid = true;
           } else {
             const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
             let tempItems = allItemsForCheck;
-            let segmentFound = true; 
+            let segmentFound = true;
             for (const seg of segments) {
                 const found = tempItems.find(i => i.name === seg && i.type === 'folder');
-                if (found) { 
-                    tempItems = found.children || []; 
-                    pathSeemsValid = true; 
-                } else { 
+                if (found) {
+                    tempItems = found.children || [];
+                    pathSeemsValid = true;
+                } else {
                     pathSeemsValid = false;
                     segmentFound = false;
                     break;
                 }
             }
-             if (segments.length > 0 && !segmentFound && !pathSeemsValid) { 
+             if (segments.length > 0 && !segmentFound && !pathSeemsValid) {
              } else if (segments.length > 0 && segmentFound) {
-                pathSeemsValid = true; 
+                pathSeemsValid = true;
              }
           }
 
           if (dirPath && dirPath !== '/' && dirPath.trim() !== '' && !pathSeemsValid && currentFileSystemItems.length === 0) {
              formattedItems = `Directory "${dirPath}" not found.`;
-          } else { 
-            formattedItems = `No items found in "${dirPath || '(root)'}".`; 
+          } else {
+            formattedItems = `No items found in "${dirPath || '(root)'}".`;
           }
         }
 
         setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
         toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems(); 
+        await fetchFsItems();
       } else if (selectedCommandDef.name === 'md') {
         const dirPath = processedArgumentValues.path as string;
         if (!dirPath) {
@@ -339,7 +339,7 @@ export default function HomePage() {
           if (mdResult.success) {
             setCommandOutput(`${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "Directory Created", description: mdResult.message });
-            await fetchFsItems(); 
+            await fetchFsItems();
           } else {
             setCommandOutput(`Error creating directory: ${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "MD Error", description: mdResult.message, variant: "destructive" });
@@ -356,7 +356,7 @@ export default function HomePage() {
           if (rdResult.success) {
             setCommandOutput(`${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "Directory Removed", description: rdResult.message });
-            await fetchFsItems(); 
+            await fetchFsItems();
           } else {
             setCommandOutput(`Error removing directory: ${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "RD Error", description: rdResult.message, variant: "destructive" });
@@ -374,7 +374,7 @@ export default function HomePage() {
             const numVal = arg.example_value ? parseFloat(arg.example_value) : NaN;
             defaultValues[arg.argName] = isNaN(numVal) ? '' : numVal;
         }
-        else defaultValues[arg.argName] = arg.example_value || '';
+        else defaultValues[arg.argName] = arg.example_value ?? ''; // Use ?? for nullish coalescing
       });
       resetProcessCmdForm(defaultValues);
     } catch (error) {
@@ -409,7 +409,7 @@ export default function HomePage() {
         argName: arg.argName,
         argDescription: arg.argDescription,
         dataType: arg.dataType,
-        isMandatory: !!arg.isMandatory, 
+        isMandatory: !!arg.isMandatory,
         exampleValue: arg.exampleValue,
       }));
 
@@ -423,7 +423,7 @@ export default function HomePage() {
         commandDescription: "",
         arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }],
       });
-      await fetchCmdDefs(); 
+      await fetchCmdDefs();
     } catch (error) {
       console.error("Error defining command:", error);
       const errorMessage = error instanceof Error ? error.message : "Unknown error during command definition.";
@@ -533,16 +533,16 @@ export default function HomePage() {
           <Separator />
 
           <Accordion type="multiple" className="w-full space-y-4">
-            <AccordionItem value="define-command">
+            <AccordionItem value="define-command" className="border-none">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6 hover:no-underline">
+                <AccordionTrigger className="p-6 hover:no-underline rounded-t-lg data-[state=open]:rounded-b-none data-[state=open]:border-b">
                     <div className="flex flex-col items-start">
-                        <CardTitle className="flex items-center"><PlusCircle className="mr-2 h-5 w-5 text-primary"/>Define New Command</CardTitle>
-                        <CardDescription className="mt-1 text-sm">Create a new command definition with its arguments.</CardDescription>
+                        <CardTitle className="flex items-center text-lg"><PlusCircle className="mr-2 h-5 w-5 text-primary"/>Define New Command</CardTitle>
+                        <CardDescription className="mt-1 text-sm text-muted-foreground">Create a new command definition with its arguments.</CardDescription>
                     </div>
                 </AccordionTrigger>
                 <AccordionContent>
-                  <CardContent>
+                  <CardContent className="pt-4">
                     <form onSubmit={handleDefineCmdSubmit(onDefineCommandSubmit)} className="space-y-6">
                       <div>
                         <Label htmlFor="define-command-name">Command Name <span className="text-destructive">*</span></Label>
@@ -557,7 +557,7 @@ export default function HomePage() {
                       <div className="space-y-4 border-t pt-4">
                         <h3 className="text-md font-semibold">Arguments:</h3>
                         {defineArgFields.map((field, index) => (
-                          <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative">
+                          <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative rounded-md border">
                             <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeDefineArgument(index)} disabled={isDefiningCommand || defineArgFields.length <=1 || isProcessingCommand || isUpdatingCommand}>
                                 <Trash2 size={16}/>
                                 <span className="sr-only">Remove Argument</span>
@@ -623,24 +623,24 @@ export default function HomePage() {
               </Card>
             </AccordionItem>
 
-            <AccordionItem value="update-command">
+            <AccordionItem value="update-command" className="border-none">
               <Card className="shadow-lg">
-                <AccordionTrigger className="p-6 hover:no-underline">
+                <AccordionTrigger className="p-6 hover:no-underline rounded-t-lg data-[state=open]:rounded-b-none data-[state=open]:border-b">
                     <div className="flex flex-col items-start">
-                        <CardTitle className="flex items-center"><Edit3 className="mr-2 h-5 w-5 text-primary"/>Update Existing Command</CardTitle>
-                        <CardDescription className="mt-1 text-sm">Modify an existing command definition and its arguments.</CardDescription>
+                        <CardTitle className="flex items-center text-lg"><Edit3 className="mr-2 h-5 w-5 text-primary"/>Update Existing Command</CardTitle>
+                        <CardDescription className="mt-1 text-sm text-muted-foreground">Modify an existing command definition and its arguments.</CardDescription>
                     </div>
                 </AccordionTrigger>
                 <AccordionContent>
-                  <CardContent>
+                  <CardContent className="pt-4">
                     {isLoadingCommandDefs ? <Skeleton className="h-10 w-full mb-4" /> : (
                         <div className="mb-6">
                             <Label htmlFor="update-command-select">Command to Update</Label>
-                            <Select 
-                                onValueChange={(value) => { 
-                                    const selectedDef = commandDefinitions.find(def => def.id.toString() === value); 
+                            <Select
+                                onValueChange={(value) => {
+                                    const selectedDef = commandDefinitions.find(def => def.id.toString() === value);
                                     setSelectedCommandForUpdate(selectedDef || null);
-                                }} 
+                                }}
                                 value={selectedCommandForUpdate ? selectedCommandForUpdate.id.toString() : ""}
                                 disabled={isUpdatingCommand || isLoadingUpdateFormDetails || isProcessingCommand || isDefiningCommand}
                             >
@@ -677,7 +677,7 @@ export default function HomePage() {
                             <div className="space-y-4 border-t pt-4">
                                 <h3 className="text-md font-semibold">Arguments:</h3>
                                 {updateArgFields.map((field, index) => (
-                                <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative">
+                                <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative rounded-md border">
                                     <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeUpdateArgument(index)} disabled={isUpdatingCommand || updateArgFields.length <=1 || isProcessingCommand || isDefiningCommand}>
                                         <Trash2 size={16}/>
                                         <span className="sr-only">Remove Argument</span>
