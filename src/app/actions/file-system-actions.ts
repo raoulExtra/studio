@@ -83,3 +83,77 @@ export async function getFileSystemItems(targetPathString?: string): Promise<Fil
     return []; 
   }
 }
+
+
+export async function createDirectory(fullPath: string): Promise<{ success: boolean, message: string, newDirectory?: FileSystemItem }> {
+  const db = await getDb();
+  const normalizedPath = fullPath.replace(/^\/+|\/+$/g, ''); // Remove leading/trailing slashes
+
+  if (!normalizedPath) {
+    return { success: false, message: "Path cannot be empty." };
+  }
+
+  const segments = normalizedPath.split('/');
+  const newDirName = segments.pop();
+
+  if (!newDirName) {
+    return { success: false, message: "Invalid path format." };
+  }
+
+  let parentId: number | null = null;
+  if (segments.length > 0) {
+    // Find parent directory
+    let currentParentId: number | null = null;
+    for (const segment of segments) {
+      const foundParent = await db.get<DbFileItem>(
+        'SELECT id FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
+        segment,
+        'folder',
+        currentParentId
+      );
+      if (foundParent) {
+        currentParentId = foundParent.id;
+      } else {
+        return { success: false, message: `Parent path segment "${segment}" not found.` };
+      }
+    }
+    parentId = currentParentId;
+  }
+
+  // Check if directory already exists at this level
+  const existingDir = await db.get<DbFileItem>(
+    'SELECT id FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
+    newDirName,
+    'folder',
+    parentId
+  );
+
+  if (existingDir) {
+    return { success: false, message: `Directory "${newDirName}" already exists in this location.` };
+  }
+
+  try {
+    const result = await db.run(
+      'INSERT INTO file_system_items (name, type, parentId) VALUES (?, ?, ?)',
+      newDirName,
+      'folder',
+      parentId
+    );
+
+    if (result.lastID) {
+      const newDirectoryItem: FileSystemItem = {
+        id: String(result.lastID),
+        name: newDirName,
+        type: 'folder',
+      };
+      return { success: true, message: `Directory "${fullPath}" created successfully.`, newDirectory: newDirectoryItem };
+    } else {
+      return { success: false, message: "Failed to create directory in database." };
+    }
+  } catch (error) {
+    console.error("Error creating directory:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown database error.";
+    return { success: false, message: `Failed to create directory: ${errorMessage}` };
+  }
+}
+

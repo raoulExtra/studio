@@ -103,8 +103,14 @@ async function initializeDb(): Promise<Database> {
     result = await newDbInstance.run('INSERT INTO command_definitions (name, description) VALUES (?, ?)', 'list_files', 'Lists files in a directory.');
     const listFilesId = result.lastID;
     if (listFilesId) {
-      await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'directory_path', 'Path to the directory.', 1, '/home/user/documents', 'string');
-      await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'recursive', 'List files recursively.', 0, 'false', 'boolean');
+      await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'directory_path', 'Path to the directory.', 0, '/', 'string'); // Made optional, defaults to root
+      await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'recursive', 'List files recursively (not yet implemented).', 0, 'false', 'boolean');
+    }
+
+    result = await newDbInstance.run('INSERT INTO command_definitions (name, description) VALUES (?, ?)', 'md', 'Creates a new directory.');
+    const mdId = result.lastID;
+    if (mdId) {
+        await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', mdId, 'path', 'The full path of the new directory (e.g., /new_folder or /parent/new_folder).', 1, '/new_folder', 'string');
     }
   }
   

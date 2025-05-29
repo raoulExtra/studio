@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getFileSystemItems } from "@/app/actions/file-system-actions";
+import { getFileSystemItems, createDirectory } from "@/app/actions/file-system-actions";
 import { addCommand, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
@@ -35,7 +35,7 @@ type DefineCommandFormValues = {
 };
 
 function formatFileSystemItemsToString(items: FileSystemItem[], indentLevel = 0): string {
-  if (items.length === 0 && indentLevel === 0) { // Check if root call and no items
+  if (items.length === 0 && indentLevel === 0) { 
     // This case handled by caller now
   }
   let output = "";
@@ -98,7 +98,7 @@ export default function HomePage() {
   const fetchFsItems = useCallback(async (targetPath?: string) => {
     setIsLoadingFileSystem(true);
     try {
-      const items = await getFileSystemItems(targetPath); // Pass targetPath here
+      const items = await getFileSystemItems(targetPath); 
       setFileSystemItems(items);
     } catch (error) {
       console.error("Error fetching file system items:", error);
@@ -131,7 +131,7 @@ export default function HomePage() {
   }, [toast]);
 
   useEffect(() => {
-    fetchFsItems(); // Load root by default
+    fetchFsItems(); 
     fetchCmdDefs();
   }, [fetchFsItems, fetchCmdDefs]);
 
@@ -227,11 +227,10 @@ export default function HomePage() {
         if (currentFileSystemItems.length > 0) {
           formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
         } else {
-           // Check if the path was valid but empty, or invalid
-          const allItemsForCheck = await getFileSystemItems(); // Get root to infer path validity
+          const allItemsForCheck = await getFileSystemItems(); 
           let pathSeemsValid = false;
           if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
-            pathSeemsValid = true; // Root is always valid
+            pathSeemsValid = true; 
           } else {
             const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
             let tempItems = allItemsForCheck;
@@ -241,7 +240,7 @@ export default function HomePage() {
                 if (found && found.children) {
                     tempItems = found.children;
                     pathSeemsValid = true;
-                } else if (found && !found.children) { // Found folder but it's empty
+                } else if (found && !found.children) { 
                     pathSeemsValid = true;
                     break;
                 }
@@ -251,28 +250,38 @@ export default function HomePage() {
                     break;
                 }
             }
-             if (segments.length > 0 && !segmentFound && !pathSeemsValid) { // Check if any segment not found
-                // path is invalid if not all segments resolved to a folder
+             if (segments.length > 0 && !segmentFound && !pathSeemsValid) { 
              } else if (segments.length > 0 && segmentFound) {
-                pathSeemsValid = true; // Path points to an existing (possibly empty) folder
+                pathSeemsValid = true; 
              }
-
           }
-
           if (dirPath && dirPath !== '/' && dirPath.trim() !== '' && !pathSeemsValid && currentFileSystemItems.length === 0) {
-            // Heuristic: if a path was given, and no items were returned, AND the path doesn't seem to resolve in a full listing
-            // It implies the path was invalid. Note: getFileSystemItems already returns [] for invalid paths.
-            // This specific check for output message might be redundant if getFileSystemItems is robust.
-            // Simplified: if currentFileSystemItems is empty AND a path was specified, assume path not found or empty.
              formattedItems = `Directory "${dirPath}" not found or is empty.`;
           } else {
-            formattedItems = "No items found.";
+            formattedItems = `No items found in "${dirPath || '(root)'}".`;
           }
         }
 
         setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
         toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems(); // Refresh main file explorer (root)
+        await fetchFsItems(); 
+      } else if (selectedCommandDef.name === 'md') {
+        const dirPath = processedArgumentValues.path as string;
+        if (!dirPath) {
+          setCommandOutput(`Error: Path argument is missing for 'md' command.\n\n--- Log Entry ---\n${outputMessage}`);
+          toast({ title: "MD Error", description: "Path argument is missing.", variant: "destructive" });
+        } else {
+          toast({ title: "Creating Directory", description: `Attempting to create directory: ${dirPath}...` });
+          const mdResult = await createDirectory(dirPath);
+          if (mdResult.success) {
+            setCommandOutput(`${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+            toast({ title: "Directory Created", description: mdResult.message });
+            await fetchFsItems(); // Refresh file explorer
+          } else {
+            setCommandOutput(`Error creating directory: ${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
+            toast({ title: "MD Error", description: mdResult.message, variant: "destructive" });
+          }
+        }
       } else {
         setCommandOutput(outputMessage);
         toast({ title: "Command Logged", description: `Command "${selectedCommandDef.name}" was successfully logged.` });
@@ -317,7 +326,7 @@ export default function HomePage() {
         argName: arg.argName,
         argDescription: arg.argDescription,
         dataType: arg.dataType,
-        isMandatory: !!arg.isMandatory, // Ensure boolean
+        isMandatory: !!arg.isMandatory, 
         exampleValue: arg.exampleValue,
       }));
 
@@ -331,7 +340,7 @@ export default function HomePage() {
         commandDescription: "",
         arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }],
       });
-      await fetchCmdDefs(); // Refresh the command list for the processor
+      await fetchCmdDefs(); 
     } catch (error) {
       console.error("Error defining command:", error);
       const errorMessage = error instanceof Error ? error.message : "Unknown error during command definition.";
