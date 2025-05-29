@@ -18,3 +18,10 @@ export interface FileSystemItem {
   children?: FileSystemItem[];
   content?: string; // For files, primarily
 }
+
+export interface Command {
+  id: number;
+  name: string;
+  arguments_json: string; // JSON string array of arguments
+  created_at: string; // ISO date string
+}
