@@ -1,7 +1,7 @@
 
 'use server';
 
-import { getDb, createFullCommandDefinitionInDb } from '@/lib/sqlite';
+import { getDb, createFullCommandDefinitionInDb, updateFullCommandDefinitionInDb } from '@/lib/sqlite';
 import type { LoggedCommand, CommandDefinition, ArgumentDefinition } from '@/lib/types';
 
 /**
@@ -98,6 +98,22 @@ export async function createFullCommandDefinition(
   commandDescription: string,
   args: Array<Omit<ArgumentDefinition, 'id' | 'commandDefinitionId'>>
 ): Promise<{ commandId: number }> {
-  // This function now directly calls the database interaction function.
   return createFullCommandDefinitionInDb(commandName, commandDescription, args);
+}
+
+/**
+ * Updates an existing command definition along with its arguments.
+ * @param commandId The ID of the command definition to update.
+ * @param commandName The new name for the command.
+ * @param commandDescription The new description for the command.
+ * @param args An array of new argument definitions for this command.
+ * @returns A promise resolving to an object indicating success.
+ */
+export async function updateFullCommandDefinition(
+  commandId: number,
+  commandName: string,
+  commandDescription: string,
+  args: Array<Omit<ArgumentDefinition, 'id' | 'commandDefinitionId'>>
+): Promise<{ success: boolean }> {
+    return updateFullCommandDefinitionInDb(commandId, commandName, commandDescription, args);
 }

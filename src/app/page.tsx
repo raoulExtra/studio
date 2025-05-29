@@ -14,11 +14,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getFileSystemItems, createDirectory, removeDirectory } from "@/app/actions/file-system-actions";
-import { addCommand, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition } from "@/app/actions/command-actions";
+import { addCommand, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition, updateFullCommandDefinition } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2 } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, Edit3, Settings2 } from "lucide-react";
 
 type CommandFormValues = Record<string, any>;
 
@@ -33,6 +34,10 @@ type DefineCommandFormValues = {
     exampleValue: string;
   }>;
 };
+
+// Same type for update, but commandId will be handled separately
+type UpdateCommandFormValues = DefineCommandFormValues;
+
 
 function formatFileSystemItemsToString(items: FileSystemItem[], indentLevel = 0): string {
   if (items.length === 0 && indentLevel === 0) { 
@@ -59,13 +64,17 @@ export default function HomePage() {
   const [isLoadingFileSystem, setIsLoadingFileSystem] = useState(true);
   const [isProcessingCommand, setIsProcessingCommand] = useState(false);
   const [isDefiningCommand, setIsDefiningCommand] = useState(false);
+  const [isUpdatingCommand, setIsUpdatingCommand] = useState(false);
   
   const [commandDefinitions, setCommandDefinitions] = useState<CommandDefinition[]>([]);
   const [isLoadingCommandDefs, setIsLoadingCommandDefs] = useState(true);
   const [selectedCommandDef, setSelectedCommandDef] = useState<CommandDefinition | null>(null);
+  const [selectedCommandForUpdate, setSelectedCommandForUpdate] = useState<CommandDefinition | null>(null);
   
-  const [argumentDefinitions, setArgumentDefinitions] = useState<ArgumentDefinition[]>([]);
-  const [isLoadingArgDefs, setIsLoadingArgDefs] = useState(false);
+  const [argumentDefinitions, setArgumentDefinitions] = useState<ArgumentDefinition[]>([]); // For Process Command
+  const [isLoadingArgDefs, setIsLoadingArgDefs] = useState(false); // For Process Command
+  const [isLoadingUpdateFormDetails, setIsLoadingUpdateFormDetails] = useState(false);
+
 
   const { toast } = useToast();
 
@@ -90,10 +99,30 @@ export default function HomePage() {
     },
   });
 
-  const { fields: argFields, append: appendArgument, remove: removeArgument } = useFieldArray({
+  const { fields: defineArgFields, append: appendDefineArgument, remove: removeDefineArgument } = useFieldArray({
     control: defineCmdControl,
     name: "arguments",
   });
+
+  const { 
+    control: updateCmdControl, 
+    handleSubmit: handleUpdateCmdSubmit, 
+    reset: resetUpdateCmdForm, 
+    register: registerUpdateCmdField,
+    formState: { errors: updateCmdErrors } 
+  } = useForm<UpdateCommandFormValues>({
+    defaultValues: {
+      commandName: "",
+      commandDescription: "",
+      arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }],
+    },
+  });
+
+  const { fields: updateArgFields, append: appendUpdateArgument, remove: removeUpdateArgument, replace: replaceUpdateArguments } = useFieldArray({
+    control: updateCmdControl,
+    name: "arguments",
+  });
+
 
   const fetchFsItems = useCallback(async (targetPath?: string) => {
     setIsLoadingFileSystem(true);
@@ -135,6 +164,7 @@ export default function HomePage() {
     fetchCmdDefs();
   }, [fetchFsItems, fetchCmdDefs]);
 
+  // Effect for "Process Command" arguments
   useEffect(() => {
     if (selectedCommandDef) {
       async function fetchArgDefs() {
@@ -172,6 +202,41 @@ export default function HomePage() {
       resetProcessCmdForm({}); 
     }
   }, [selectedCommandDef, resetProcessCmdForm, toast]);
+
+  // Effect for "Update Command" form population
+   useEffect(() => {
+    if (selectedCommandForUpdate) {
+      setIsLoadingUpdateFormDetails(true);
+      getArgumentDefinitions(selectedCommandForUpdate.id)
+        .then(args => {
+          const mappedArgs = args.map(arg => ({
+            argName: arg.argName,
+            argDescription: arg.argDescription || "",
+            dataType: arg.dataType,
+            isMandatory: arg.is_mandatory,
+            exampleValue: arg.example_value || "",
+          }));
+          resetUpdateCmdForm({
+            commandName: selectedCommandForUpdate.name,
+            commandDescription: selectedCommandForUpdate.description || "",
+            arguments: mappedArgs.length > 0 ? mappedArgs : [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }],
+          });
+        })
+        .catch(error => {
+          console.error(`Error fetching details for command ${selectedCommandForUpdate.name}:`, error);
+          toast({
+            title: "Error Loading Command Details",
+            description: `Could not load details for ${selectedCommandForUpdate.name}.`,
+            variant: "destructive",
+          });
+          resetUpdateCmdForm({ commandName: "", commandDescription: "", arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }] });
+        })
+        .finally(() => setIsLoadingUpdateFormDetails(false));
+    } else {
+      resetUpdateCmdForm({ commandName: "", commandDescription: "", arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }] });
+    }
+  }, [selectedCommandForUpdate, resetUpdateCmdForm, toast]);
+
 
   const handleItemSelected = (item: FileSystemItem) => {
     setSelectedItem(item);
@@ -228,45 +293,41 @@ export default function HomePage() {
         if (currentFileSystemItems.length > 0) {
           formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
         } else {
-          // Check if the path actually exists but is just empty
           const allItemsForCheck = await getFileSystemItems(); 
           let pathSeemsValid = false;
           if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
-            pathSeemsValid = true; // Root always exists
+            pathSeemsValid = true; 
           } else {
             const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
             let tempItems = allItemsForCheck;
-            let segmentFound = true; // assume found until proven otherwise for the current segment
+            let segmentFound = true; 
             for (const seg of segments) {
                 const found = tempItems.find(i => i.name === seg && i.type === 'folder');
-                if (found) { // Segment is a folder
-                    tempItems = found.children || []; // If it has children, explore them, else it's an empty folder
-                    pathSeemsValid = true; // Path segment is valid
-                } else { // Segment not found or not a folder
+                if (found) { 
+                    tempItems = found.children || []; 
+                    pathSeemsValid = true; 
+                } else { 
                     pathSeemsValid = false;
                     segmentFound = false;
                     break;
                 }
             }
              if (segments.length > 0 && !segmentFound && !pathSeemsValid) { 
-                 // Path is invalid, it doesn't exist.
              } else if (segments.length > 0 && segmentFound) {
-                // Path segments were all found and were folders.
                 pathSeemsValid = true; 
              }
           }
 
-          // Message generation logic based on path validity and item count
           if (dirPath && dirPath !== '/' && dirPath.trim() !== '' && !pathSeemsValid && currentFileSystemItems.length === 0) {
              formattedItems = `Directory "${dirPath}" not found.`;
-          } else { // Path is valid (could be root, or a found folder)
-            formattedItems = `No items found in "${dirPath || '(root)'}".`; // This message means the directory exists but is empty.
+          } else { 
+            formattedItems = `No items found in "${dirPath || '(root)'}".`; 
           }
         }
 
         setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
         toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems(); // Refresh the main file explorer
+        await fetchFsItems(); 
       } else if (selectedCommandDef.name === 'md') {
         const dirPath = processedArgumentValues.path as string;
         if (!dirPath) {
@@ -278,7 +339,7 @@ export default function HomePage() {
           if (mdResult.success) {
             setCommandOutput(`${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "Directory Created", description: mdResult.message });
-            await fetchFsItems(); // Refresh file explorer
+            await fetchFsItems(); 
           } else {
             setCommandOutput(`Error creating directory: ${mdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "MD Error", description: mdResult.message, variant: "destructive" });
@@ -295,7 +356,7 @@ export default function HomePage() {
           if (rdResult.success) {
             setCommandOutput(`${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "Directory Removed", description: rdResult.message });
-            await fetchFsItems(); // Refresh file explorer
+            await fetchFsItems(); 
           } else {
             setCommandOutput(`Error removing directory: ${rdResult.message}\n\n--- Log Entry ---\n${outputMessage}`);
             toast({ title: "RD Error", description: rdResult.message, variant: "destructive" });
@@ -306,7 +367,6 @@ export default function HomePage() {
         toast({ title: "Command Logged", description: `Command "${selectedCommandDef.name}" was successfully logged.` });
       }
 
-      // Reset form with default example values
       const defaultValues: CommandFormValues = {};
       argumentDefinitions.forEach(arg => {
         if (arg.dataType === 'boolean') defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
@@ -333,7 +393,7 @@ export default function HomePage() {
       case 'string':
         return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false }} render={({ field }) => <Input {...field} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />} />;
       case 'number':
-        return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false, validate: (value) => argDef.is_mandatory || value === '' || !isNaN(parseFloat(value)) || 'Must be a number or empty for optional.'}} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(e.target.value === '' && !argDef.is_mandatory ? '' : e.target.valueAsNumber)} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />} />;
+        return <Controller {...commonProps} rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false, validate: (value) => argDef.is_mandatory || value === '' || value === null || !isNaN(parseFloat(value)) || 'Must be a number or empty for optional.'}} render={({ field }) => <Input type="number" {...field} onChange={e => field.onChange(e.target.value === '' && !argDef.is_mandatory ? '' : e.target.valueAsNumber)} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />} />;
       case 'boolean':
         return <Controller {...commonProps} render={({ field }) => <div className="flex items-center space-x-2 mt-2"><Checkbox id={argDef.argName} checked={field.value} onCheckedChange={field.onChange} disabled={isProcessingCommand} /><Label htmlFor={argDef.argName} className="text-sm font-normal">{argDef.arg_description || argDef.argName}{argDef.is_mandatory ? '*' : ''}</Label></div>} />;
       case 'json':
@@ -377,6 +437,46 @@ export default function HomePage() {
     }
   };
 
+  const onUpdateCommandSubmit: SubmitHandler<UpdateCommandFormValues> = async (data) => {
+    if (!selectedCommandForUpdate) {
+        toast({ title: "No Command Selected", description: "Please select a command to update.", variant: "destructive"});
+        return;
+    }
+    setIsUpdatingCommand(true);
+    try {
+        const argsToUpdate = data.arguments.map(arg => ({
+            argName: arg.argName,
+            argDescription: arg.argDescription,
+            dataType: arg.dataType,
+            isMandatory: !!arg.isMandatory,
+            exampleValue: arg.exampleValue,
+        }));
+        await updateFullCommandDefinition(selectedCommandForUpdate.id, data.commandName, data.commandDescription, argsToUpdate);
+        toast({
+            title: "Command Updated!",
+            description: `Command "${data.commandName}" has been successfully updated.`,
+        });
+        setSelectedCommandForUpdate(null); // Clear selection
+        resetUpdateCmdForm({ // Reset form
+            commandName: "",
+            commandDescription: "",
+            arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }],
+        });
+        await fetchCmdDefs(); // Refresh command definitions list
+    } catch (error) {
+        console.error("Error updating command:", error);
+        const errorMessage = error instanceof Error ? error.message : "Unknown error during command update.";
+        toast({
+            title: "Update Error",
+            description: `Could not update command. ${errorMessage}`,
+            variant: "destructive",
+        });
+    } finally {
+        setIsUpdatingCommand(false);
+    }
+  };
+
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="p-4 border-b"><AppHeader /></header>
@@ -404,7 +504,7 @@ export default function HomePage() {
                 <div>
                   <Label htmlFor="command-select">Command</Label>
                   {isLoadingCommandDefs ? <Skeleton className="h-10 w-full mt-1" /> : (
-                    <Select onValueChange={(value) => { const selectedDef = commandDefinitions.find(def => def.id.toString() === value); setSelectedCommandDef(selectedDef || null);}} value={selectedCommandDef ? selectedCommandDef.id.toString() : ""} disabled={isProcessingCommand || isDefiningCommand}>
+                    <Select onValueChange={(value) => { const selectedDef = commandDefinitions.find(def => def.id.toString() === value); setSelectedCommandDef(selectedDef || null);}} value={selectedCommandDef ? selectedCommandDef.id.toString() : ""} disabled={isProcessingCommand || isDefiningCommand || isUpdatingCommand}>
                       <SelectTrigger id="command-select" className="mt-1"><SelectValue placeholder="Select a command" /></SelectTrigger>
                       <SelectContent>{commandDefinitions.map(def => <SelectItem key={def.id} value={def.id.toString()}>{def.name} - {def.description}</SelectItem>)}</SelectContent>
                     </Select>
@@ -424,7 +524,7 @@ export default function HomePage() {
                   </div>
                 )}
                  {!isLoadingArgDefs && selectedCommandDef && argumentDefinitions.length === 0 && (<p className="text-sm text-muted-foreground mt-4 border-t pt-4">This command takes no arguments.</p>)}
-                <Button type="submit" className="w-full md:w-auto" disabled={isProcessingCommand || !selectedCommandDef || isLoadingArgDefs || isDefiningCommand}>{isProcessingCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Process Command</Button>
+                <Button type="submit" className="w-full md:w-auto" disabled={isProcessingCommand || !selectedCommandDef || isLoadingArgDefs || isDefiningCommand || isUpdatingCommand}>{isProcessingCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Process Command</Button>
               </form>
               <div><Label htmlFor="command-output">Output</Label><Textarea id="command-output" value={commandOutput} readOnly placeholder="Output will appear here..." className="mt-1 min-h-[100px] bg-muted/50 font-mono"/></div>
             </CardContent>
@@ -432,86 +532,221 @@ export default function HomePage() {
 
           <Separator />
 
-          <Card className="shadow-lg">
-            <CardHeader><CardTitle>Define New Command</CardTitle><CardDescription>Create a new command definition with its arguments.</CardDescription></CardHeader>
-            <CardContent>
-              <form onSubmit={handleDefineCmdSubmit(onDefineCommandSubmit)} className="space-y-6">
-                <div>
-                  <Label htmlFor="define-command-name">Command Name <span className="text-destructive">*</span></Label>
-                  <Input id="define-command-name" {...registerDefineCmdField("commandName", { required: "Command name is required." })} placeholder="e.g., create_file" className="mt-1" disabled={isDefiningCommand} />
-                  {defineCmdErrors.commandName && <p className="text-sm text-destructive mt-1">{defineCmdErrors.commandName.message}</p>}
-                </div>
-                <div>
-                  <Label htmlFor="define-command-description">Command Description</Label>
-                  <Textarea id="define-command-description" {...registerDefineCmdField("commandDescription")} placeholder="e.g., Creates a new file at the specified path." className="mt-1" rows={2} disabled={isDefiningCommand} />
-                </div>
+          <Accordion type="multiple" className="w-full space-y-4">
+            <AccordionItem value="define-command">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6 hover:no-underline">
+                    <div className="flex flex-col items-start">
+                        <CardTitle className="flex items-center"><PlusCircle className="mr-2 h-5 w-5 text-primary"/>Define New Command</CardTitle>
+                        <CardDescription className="mt-1 text-sm">Create a new command definition with its arguments.</CardDescription>
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <CardContent>
+                    <form onSubmit={handleDefineCmdSubmit(onDefineCommandSubmit)} className="space-y-6">
+                      <div>
+                        <Label htmlFor="define-command-name">Command Name <span className="text-destructive">*</span></Label>
+                        <Input id="define-command-name" {...registerDefineCmdField("commandName", { required: "Command name is required." })} placeholder="e.g., create_file" className="mt-1" disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand} />
+                        {defineCmdErrors.commandName && <p className="text-sm text-destructive mt-1">{defineCmdErrors.commandName.message}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="define-command-description">Command Description</Label>
+                        <Textarea id="define-command-description" {...registerDefineCmdField("commandDescription")} placeholder="e.g., Creates a new file at the specified path." className="mt-1" rows={2} disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand} />
+                      </div>
 
-                <div className="space-y-4 border-t pt-4">
-                  <h3 className="text-md font-semibold">Arguments:</h3>
-                  {argFields.map((field, index) => (
-                    <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative">
-                       <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeArgument(index)} disabled={isDefiningCommand || argFields.length <=1}>
-                          <Trash2 size={16}/>
-                          <span className="sr-only">Remove Argument</span>
+                      <div className="space-y-4 border-t pt-4">
+                        <h3 className="text-md font-semibold">Arguments:</h3>
+                        {defineArgFields.map((field, index) => (
+                          <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative">
+                            <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeDefineArgument(index)} disabled={isDefiningCommand || defineArgFields.length <=1 || isProcessingCommand || isUpdatingCommand}>
+                                <Trash2 size={16}/>
+                                <span className="sr-only">Remove Argument</span>
+                              </Button>
+                            <div>
+                              <Label htmlFor={`arguments.${index}.argName`}>Argument Name <span className="text-destructive">*</span></Label>
+                              <Input {...registerDefineCmdField(`arguments.${index}.argName`, { required: "Argument name is required." })} placeholder="e.g., file_path" className="mt-1 bg-background" disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand} />
+                              {defineCmdErrors.arguments?.[index]?.argName && <p className="text-sm text-destructive mt-1">{defineCmdErrors.arguments?.[index]?.argName?.message}</p>}
+                            </div>
+                            <div>
+                              <Label htmlFor={`arguments.${index}.argDescription`}>Argument Description</Label>
+                              <Textarea {...registerDefineCmdField(`arguments.${index}.argDescription`)} placeholder="e.g., The full path where the file should be created." className="mt-1 bg-background" rows={2} disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand} />
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div>
+                                <Label htmlFor={`arguments.${index}.dataType`}>Data Type <span className="text-destructive">*</span></Label>
+                                <Controller
+                                  name={`arguments.${index}.dataType`}
+                                  control={defineCmdControl}
+                                  defaultValue="string"
+                                  render={({ field }) => (
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand}>
+                                      <SelectTrigger className="mt-1 bg-background"><SelectValue placeholder="Select data type" /></SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="string">String</SelectItem>
+                                        <SelectItem value="number">Number</SelectItem>
+                                        <SelectItem value="boolean">Boolean</SelectItem>
+                                        <SelectItem value="json">JSON</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  )}
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor={`arguments.${index}.exampleValue`}>Example Value</Label>
+                                <Input {...registerDefineCmdField(`arguments.${index}.exampleValue`)} placeholder="e.g., /data/new.txt or true" className="mt-1 bg-background" disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand} />
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-2 mt-2">
+                              <Controller
+                                  name={`arguments.${index}.isMandatory`}
+                                  control={defineCmdControl}
+                                  defaultValue={false}
+                                  render={({ field }) => (
+                                      <Checkbox id={`define-arguments.${index}.isMandatory`} checked={field.value} onCheckedChange={field.onChange} disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand} />
+                                  )}
+                                />
+                              <Label htmlFor={`define-arguments.${index}.isMandatory`} className="text-sm font-normal">Is Mandatory?</Label>
+                            </div>
+                          </Card>
+                        ))}
+                        <Button type="button" variant="outline" onClick={() => appendDefineArgument({ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" })} disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand}>
+                          <PlusCircle className="mr-2 h-4 w-4" /> Add Argument
                         </Button>
-                      <div>
-                        <Label htmlFor={`arguments.${index}.argName`}>Argument Name <span className="text-destructive">*</span></Label>
-                        <Input {...registerDefineCmdField(`arguments.${index}.argName`, { required: "Argument name is required." })} placeholder="e.g., file_path" className="mt-1 bg-background" disabled={isDefiningCommand} />
-                        {defineCmdErrors.arguments?.[index]?.argName && <p className="text-sm text-destructive mt-1">{defineCmdErrors.arguments?.[index]?.argName?.message}</p>}
                       </div>
-                      <div>
-                        <Label htmlFor={`arguments.${index}.argDescription`}>Argument Description</Label>
-                        <Textarea {...registerDefineCmdField(`arguments.${index}.argDescription`)} placeholder="e.g., The full path where the file should be created." className="mt-1 bg-background" rows={2} disabled={isDefiningCommand} />
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor={`arguments.${index}.dataType`}>Data Type <span className="text-destructive">*</span></Label>
-                          <Controller
-                            name={`arguments.${index}.dataType`}
-                            control={defineCmdControl}
-                            defaultValue="string"
-                            render={({ field }) => (
-                              <Select onValueChange={field.onChange} value={field.value} disabled={isDefiningCommand}>
-                                <SelectTrigger className="mt-1 bg-background"><SelectValue placeholder="Select data type" /></SelectTrigger>
+                      <Button type="submit" className="w-full md:w-auto" disabled={isDefiningCommand || isProcessingCommand || isUpdatingCommand}>
+                        {isDefiningCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Save Command Definition
+                      </Button>
+                    </form>
+                  </CardContent>
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
+
+            <AccordionItem value="update-command">
+              <Card className="shadow-lg">
+                <AccordionTrigger className="p-6 hover:no-underline">
+                    <div className="flex flex-col items-start">
+                        <CardTitle className="flex items-center"><Edit3 className="mr-2 h-5 w-5 text-primary"/>Update Existing Command</CardTitle>
+                        <CardDescription className="mt-1 text-sm">Modify an existing command definition and its arguments.</CardDescription>
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <CardContent>
+                    {isLoadingCommandDefs ? <Skeleton className="h-10 w-full mb-4" /> : (
+                        <div className="mb-6">
+                            <Label htmlFor="update-command-select">Command to Update</Label>
+                            <Select 
+                                onValueChange={(value) => { 
+                                    const selectedDef = commandDefinitions.find(def => def.id.toString() === value); 
+                                    setSelectedCommandForUpdate(selectedDef || null);
+                                }} 
+                                value={selectedCommandForUpdate ? selectedCommandForUpdate.id.toString() : ""}
+                                disabled={isUpdatingCommand || isLoadingUpdateFormDetails || isProcessingCommand || isDefiningCommand}
+                            >
+                                <SelectTrigger id="update-command-select" className="mt-1">
+                                    <SelectValue placeholder="Select a command to update" />
+                                </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="string">String</SelectItem>
-                                  <SelectItem value="number">Number</SelectItem>
-                                  <SelectItem value="boolean">Boolean</SelectItem>
-                                  <SelectItem value="json">JSON</SelectItem>
+                                    {commandDefinitions.map(def => <SelectItem key={def.id} value={def.id.toString()}>{def.name} - {def.description}</SelectItem>)}
                                 </SelectContent>
-                              </Select>
-                            )}
-                          />
+                            </Select>
                         </div>
-                        <div>
-                          <Label htmlFor={`arguments.${index}.exampleValue`}>Example Value</Label>
-                          <Input {...registerDefineCmdField(`arguments.${index}.exampleValue`)} placeholder="e.g., /data/new.txt or true" className="mt-1 bg-background" disabled={isDefiningCommand} />
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2 mt-2">
-                         <Controller
-                            name={`arguments.${index}.isMandatory`}
-                            control={defineCmdControl}
-                            defaultValue={false}
-                            render={({ field }) => (
-                                <Checkbox id={`arguments.${index}.isMandatory`} checked={field.value} onCheckedChange={field.onChange} disabled={isDefiningCommand} />
-                            )}
-                          />
-                        <Label htmlFor={`arguments.${index}.isMandatory`} className="text-sm font-normal">Is Mandatory?</Label>
-                      </div>
-                    </Card>
-                  ))}
-                  <Button type="button" variant="outline" onClick={() => appendArgument({ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" })} disabled={isDefiningCommand}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Add Argument
-                  </Button>
-                </div>
-                <Button type="submit" className="w-full md:w-auto" disabled={isDefiningCommand || isProcessingCommand}>
-                  {isDefiningCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  Save Command Definition
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+                    )}
+
+                    {isLoadingUpdateFormDetails && selectedCommandForUpdate && (
+                         <div className="space-y-4">
+                            <Skeleton className="h-8 w-1/3" /> <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-8 w-1/3" /> <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-8 w-1/3" /> <Skeleton className="h-10 w-full" />
+                         </div>
+                    )}
+
+                    {!isLoadingUpdateFormDetails && selectedCommandForUpdate && (
+                        <form onSubmit={handleUpdateCmdSubmit(onUpdateCommandSubmit)} className="space-y-6">
+                            <div>
+                                <Label htmlFor="update-command-name">Command Name <span className="text-destructive">*</span></Label>
+                                <Input id="update-command-name" {...registerUpdateCmdField("commandName", { required: "Command name is required." })} placeholder="e.g., create_file" className="mt-1" disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand} />
+                                {updateCmdErrors.commandName && <p className="text-sm text-destructive mt-1">{updateCmdErrors.commandName.message}</p>}
+                            </div>
+                            <div>
+                                <Label htmlFor="update-command-description">Command Description</Label>
+                                <Textarea id="update-command-description" {...registerUpdateCmdField("commandDescription")} placeholder="e.g., Creates a new file at the specified path." className="mt-1" rows={2} disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand} />
+                            </div>
+
+                            <div className="space-y-4 border-t pt-4">
+                                <h3 className="text-md font-semibold">Arguments:</h3>
+                                {updateArgFields.map((field, index) => (
+                                <Card key={field.id} className="p-4 space-y-3 bg-muted/30 relative">
+                                    <Button type="button" variant="ghost" size="icon" className="absolute top-2 right-2 h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => removeUpdateArgument(index)} disabled={isUpdatingCommand || updateArgFields.length <=1 || isProcessingCommand || isDefiningCommand}>
+                                        <Trash2 size={16}/>
+                                        <span className="sr-only">Remove Argument</span>
+                                    </Button>
+                                    <div>
+                                    <Label htmlFor={`update-arguments.${index}.argName`}>Argument Name <span className="text-destructive">*</span></Label>
+                                    <Input {...registerUpdateCmdField(`arguments.${index}.argName`, { required: "Argument name is required." })} placeholder="e.g., file_path" className="mt-1 bg-background" disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand} />
+                                    {updateCmdErrors.arguments?.[index]?.argName && <p className="text-sm text-destructive mt-1">{updateCmdErrors.arguments?.[index]?.argName?.message}</p>}
+                                    </div>
+                                    <div>
+                                    <Label htmlFor={`update-arguments.${index}.argDescription`}>Argument Description</Label>
+                                    <Textarea {...registerUpdateCmdField(`arguments.${index}.argDescription`)} placeholder="e.g., The full path where the file should be created." className="mt-1 bg-background" rows={2} disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand} />
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <Label htmlFor={`update-arguments.${index}.dataType`}>Data Type <span className="text-destructive">*</span></Label>
+                                        <Controller
+                                        name={`arguments.${index}.dataType`}
+                                        control={updateCmdControl}
+                                        defaultValue="string"
+                                        render={({ field }) => (
+                                            <Select onValueChange={field.onChange} value={field.value} disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand}>
+                                            <SelectTrigger className="mt-1 bg-background"><SelectValue placeholder="Select data type" /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="string">String</SelectItem>
+                                                <SelectItem value="number">Number</SelectItem>
+                                                <SelectItem value="boolean">Boolean</SelectItem>
+                                                <SelectItem value="json">JSON</SelectItem>
+                                            </SelectContent>
+                                            </Select>
+                                        )}
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor={`update-arguments.${index}.exampleValue`}>Example Value</Label>
+                                        <Input {...registerUpdateCmdField(`arguments.${index}.exampleValue`)} placeholder="e.g., /data/new.txt or true" className="mt-1 bg-background" disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand} />
+                                    </div>
+                                    </div>
+                                    <div className="flex items-center space-x-2 mt-2">
+                                    <Controller
+                                        name={`arguments.${index}.isMandatory`}
+                                        control={updateCmdControl}
+                                        defaultValue={false}
+                                        render={({ field }) => (
+                                            <Checkbox id={`update-arguments.${index}.isMandatory`} checked={field.value} onCheckedChange={field.onChange} disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand} />
+                                        )}
+                                        />
+                                    <Label htmlFor={`update-arguments.${index}.isMandatory`} className="text-sm font-normal">Is Mandatory?</Label>
+                                    </div>
+                                </Card>
+                                ))}
+                                <Button type="button" variant="outline" onClick={() => appendUpdateArgument({ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" })} disabled={isUpdatingCommand || isProcessingCommand || isDefiningCommand}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Add Argument
+                                </Button>
+                            </div>
+                            <Button type="submit" className="w-full md:w-auto" disabled={isUpdatingCommand || !selectedCommandForUpdate || isProcessingCommand || isDefiningCommand}>
+                                {isUpdatingCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                Save Changes
+                            </Button>
+                        </form>
+                    )}
+                    {!isLoadingCommandDefs && !selectedCommandForUpdate && !isLoadingUpdateFormDetails && (
+                        <p className="text-sm text-muted-foreground text-center py-4">Select a command above to update its definition.</p>
+                    )}
+                  </CardContent>
+                </AccordionContent>
+              </Card>
+            </AccordionItem>
+          </Accordion>
 
         </div>
       </main>
@@ -519,6 +754,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-
-    

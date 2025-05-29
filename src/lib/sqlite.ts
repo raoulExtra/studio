@@ -103,7 +103,7 @@ async function initializeDb(): Promise<Database> {
     result = await newDbInstance.run('INSERT INTO command_definitions (name, description) VALUES (?, ?)', 'list_files', 'Lists files in a directory.');
     const listFilesId = result.lastID;
     if (listFilesId) {
-      await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'directory_path', 'Path to the directory.', 0, '/', 'string'); // Made optional, defaults to root
+      await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'directory_path', 'Path to the directory.', 0, '/', 'string');
       await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', listFilesId, 'recursive', 'List files recursively (not yet implemented).', 0, 'false', 'boolean');
     }
 
@@ -122,11 +122,11 @@ async function initializeDb(): Promise<Database> {
   
   const loggedCmdCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM commands');
   if (loggedCmdCountResult && loggedCmdCountResult.count === 0) {
-    const runScriptDef = await newDbInstance.get("SELECT id FROM command_definitions WHERE name = 'run_script'");
+    const runScriptDef = await newDbInstance.get< { id: number } >("SELECT id FROM command_definitions WHERE name = 'run_script'");
     if (runScriptDef) {
         await newDbInstance.run('INSERT INTO commands (command_definition_id, argument_values_json) VALUES (?, ?)', runScriptDef.id, JSON.stringify({ script_path: "/scripts/main.js", debug_mode: true }));
     }
-    const listFilesDef = await newDbInstance.get("SELECT id FROM command_definitions WHERE name = 'list_files'");
+    const listFilesDef = await newDbInstance.get< { id: number } >("SELECT id FROM command_definitions WHERE name = 'list_files'");
     if (listFilesDef) {
         await newDbInstance.run('INSERT INTO commands (command_definition_id, argument_values_json) VALUES (?, ?)', listFilesDef.id, JSON.stringify({ directory_path: "/shared", recursive: false }));
     }
@@ -181,7 +181,63 @@ export async function createFullCommandDefinitionInDb(
   } catch (error) {
     await db.run('ROLLBACK;');
     console.error('Failed to create full command definition:', error);
+    // Check for unique constraint violation for command name
+    if (error instanceof Error && error.message.includes('UNIQUE constraint failed: command_definitions.name')) {
+      throw new Error(`Command name "${commandName}" already exists.`);
+    }
     throw error; // Re-throw to be handled by the caller
   }
 }
 
+/**
+ * Updates an existing command definition and its arguments in a transaction.
+ */
+export async function updateFullCommandDefinitionInDb(
+  commandId: number,
+  commandName: string,
+  commandDescription: string,
+  args: Array<Omit<ArgumentDefinition, 'id' | 'commandDefinitionId'>>
+): Promise<{ success: boolean }> {
+  const db = await getDb();
+  try {
+    await db.run('BEGIN TRANSACTION;');
+
+    // Update command definition
+    const updateCmdResult = await db.run(
+      'UPDATE command_definitions SET name = ?, description = ? WHERE id = ?',
+      commandName,
+      commandDescription,
+      commandId
+    );
+
+    if (updateCmdResult.changes === 0) {
+      throw new Error(`Command definition with ID ${commandId} not found.`);
+    }
+
+    // Delete old arguments
+    await db.run('DELETE FROM argument_definitions WHERE command_definition_id = ?', commandId);
+
+    // Insert new arguments
+    for (const arg of args) {
+      await db.run(
+        'INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)',
+        commandId,
+        arg.argName,
+        arg.argDescription,
+        arg.isMandatory,
+        arg.example_value,
+        arg.dataType
+      );
+    }
+
+    await db.run('COMMIT;');
+    return { success: true };
+  } catch (error) {
+    await db.run('ROLLBACK;');
+    console.error('Failed to update full command definition:', error);
+     if (error instanceof Error && error.message.includes('UNIQUE constraint failed: command_definitions.name')) {
+      throw new Error(`Command name "${commandName}" already exists or conflicts with another command.`);
+    }
+    throw error;
+  }
+}
