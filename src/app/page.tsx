@@ -22,6 +22,18 @@ import { Loader2 } from "lucide-react";
 
 type CommandFormValues = Record<string, any>;
 
+function formatFileSystemItemsToString(items: FileSystemItem[], indentLevel = 0): string {
+  let output = "";
+  const indentation = "  ".repeat(indentLevel);
+  for (const item of items) {
+    output += `${indentation}${item.type === 'folder' ? '[D]' : '[F]'} ${item.name}\n`;
+    if (item.type === 'folder' && item.children && item.children.length > 0) {
+      output += formatFileSystemItemsToString(item.children, indentLevel + 1);
+    }
+  }
+  return output;
+}
+
 export default function HomePage() {
   const [selectedItem, setSelectedItem] = useState<FileSystemItem | null>(null);
   const [fileContent, setFileContent] = useState<string>("");
@@ -44,27 +56,29 @@ export default function HomePage() {
     defaultValues: {},
   });
 
+  const fetchFsItems = useCallback(async () => {
+    setIsLoadingFileSystem(true);
+    try {
+      const items = await getFileSystemItems();
+      setFileSystemItems(items);
+    } catch (error) {
+      console.error("Error fetching file system items:", error);
+      toast({
+        title: "Error Loading Files",
+        description: "Could not load file system items.",
+        variant: "destructive",
+      });
+      setFileSystemItems([]); 
+    } finally {
+      setIsLoadingFileSystem(false);
+    }
+  }, [toast]);
+
+
   // Fetch file system items
   useEffect(() => {
-    async function fetchData() {
-      setIsLoadingFileSystem(true);
-      try {
-        const items = await getFileSystemItems();
-        setFileSystemItems(items);
-      } catch (error) {
-        console.error("Error fetching file system items:", error);
-        toast({
-          title: "Error Loading Files",
-          description: "Could not load file system items.",
-          variant: "destructive",
-        });
-        setFileSystemItems([]); 
-      } finally {
-        setIsLoadingFileSystem(false);
-      }
-    }
-    fetchData();
-  }, [toast]);
+    fetchFsItems();
+  }, [fetchFsItems]);
 
   // Fetch command definitions
   useEffect(() => {
@@ -93,22 +107,20 @@ export default function HomePage() {
       async function fetchArgDefs() {
         setIsLoadingArgDefs(true);
         setArgumentDefinitions([]); // Clear previous args
-        // Reset form with default values based on new args
         const defaultValues: CommandFormValues = {};
         try {
           const argDefs = await getArgumentDefinitions(selectedCommandDef.id);
           setArgumentDefinitions(argDefs);
           argDefs.forEach(arg => {
             if (arg.dataType === 'boolean') {
-              defaultValues[arg.argName] = false; // Default booleans to false
+              defaultValues[arg.argName] = arg.example_value === 'true' ? true : false; // Default booleans based on example or false
             } else if (arg.dataType === 'number') {
-              defaultValues[arg.argName] = arg.example_value ? parseFloat(arg.example_value) : 0;
-            }
-             else {
+              defaultValues[arg.argName] = arg.example_value ? parseFloat(arg.example_value) : ''; // allow empty for optional numbers
+            } else {
               defaultValues[arg.argName] = arg.example_value || '';
             }
           });
-          reset(defaultValues); // Reset form with new defaults
+          reset(defaultValues); 
         } catch (error) {
           console.error(`Error fetching argument definitions for ${selectedCommandDef.name}:`, error);
           toast({
@@ -123,7 +135,7 @@ export default function HomePage() {
       fetchArgDefs();
     } else {
       setArgumentDefinitions([]);
-      reset({}); // Reset form if no command is selected
+      reset({}); 
     }
   }, [selectedCommandDef, reset, toast]);
 
@@ -150,45 +162,84 @@ export default function HomePage() {
     setIsProcessingCommand(true);
     setCommandOutput("Processing command...");
 
-    // Prepare argument values, converting types if necessary
     const processedArgumentValues: Record<string, any> = {};
+    let formIsValid = true;
     argumentDefinitions.forEach(argDef => {
       let value = data[argDef.argName];
       if (argDef.dataType === 'number') {
-        value = parseFloat(value);
-         if (isNaN(value)) value = null; // Or handle error
+        const numValue = parseFloat(value);
+        if (isNaN(numValue)) {
+          if (argDef.is_mandatory) {
+             // This case should be caught by react-hook-form validation if rules are set
+             value = null; // Or handle error, prevent submission
+          } else if (value === '' || value === null || value === undefined) {
+             value = null; // Store as null if optional and empty
+          } else {
+             // Invalid number for optional field
+             value = null; // Or some other default/error indicator
+          }
+        } else {
+            value = numValue;
+        }
       } else if (argDef.dataType === 'json') {
         try {
           value = JSON.parse(value);
         } catch (e) {
-          toast({
-            title: "Invalid JSON",
-            description: `Argument "${argDef.argName}" is not valid JSON.`,
-            variant: "destructive",
-          });
-          setIsProcessingCommand(false);
-          setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`);
-          // throw new Error(`Argument "${argDef.argName}" is not valid JSON.`); // This would stop submission
-          return; // Or skip this argument
+          if(argDef.is_mandatory || value.trim() !== '') {
+            toast({
+              title: "Invalid JSON",
+              description: `Argument "${argDef.argName}" is not valid JSON.`,
+              variant: "destructive",
+            });
+            formIsValid = false;
+            setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`);
+            return; 
+          } else {
+            value = null; // Optional and empty JSON is fine as null
+          }
         }
       }
-      // Booleans are handled by Checkbox, strings by Input/Textarea
       processedArgumentValues[argDef.argName] = value;
     });
 
+    if (!formIsValid) {
+        setIsProcessingCommand(false);
+        return;
+    }
 
     try {
-      const result = await addCommand(selectedCommandDef.name, processedArgumentValues);
-      setCommandOutput(`Command "${selectedCommandDef.name}" stored with ID: ${result.id}. Arguments: ${JSON.stringify(processedArgumentValues, null, 2)}`);
-      toast({
-        title: "Command Stored",
-        description: `Command "${selectedCommandDef.name}" was successfully stored.`,
-      });
+      // Log the command first
+      const logResult = await addCommand(selectedCommandDef.name, processedArgumentValues);
+      let outputMessage = `Command "${selectedCommandDef.name}" logged with ID: ${logResult.id}. Arguments: ${JSON.stringify(processedArgumentValues, null, 2)}`;
+      
+      // Specific execution logic for 'list_files'
+      if (selectedCommandDef.name === 'list_files') {
+        toast({
+          title: "Listing Files",
+          description: "Fetching file system structure...",
+        });
+        const currentFileSystemItems = await getFileSystemItems(); // Fetch fresh data
+        const formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
+        setCommandOutput(`--- File System List ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
+        toast({
+          title: "Files Listed & Command Logged",
+          description: `File structure displayed and "${selectedCommandDef.name}" was successfully logged.`,
+        });
+        await fetchFsItems(); // Refresh file explorer in case underlying data changed by other means
+      } else {
+        // For other commands, just show the log message
+        setCommandOutput(outputMessage);
+        toast({
+          title: "Command Logged",
+          description: `Command "${selectedCommandDef.name}" was successfully logged.`,
+        });
+      }
+
       // Reset form to default values for the selected command
         const defaultValues: CommandFormValues = {};
         argumentDefinitions.forEach(arg => {
-            if (arg.dataType === 'boolean') defaultValues[arg.argName] = false;
-            else if (arg.dataType === 'number') defaultValues[arg.argName] = arg.example_value ? parseFloat(arg.example_value) : 0;
+            if (arg.dataType === 'boolean') defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
+            else if (arg.dataType === 'number') defaultValues[arg.argName] = arg.example_value ? parseFloat(arg.example_value) : '';
             else defaultValues[arg.argName] = arg.example_value || '';
         });
         reset(defaultValues);
@@ -196,10 +247,10 @@ export default function HomePage() {
     } catch (error) {
       console.error("Error processing command:", error);
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      setCommandOutput(`Error storing command: ${errorMessage}`);
+      setCommandOutput(`Error processing command: ${errorMessage}`);
       toast({
         title: "Command Error",
-        description: `Could not store the command. ${errorMessage}`,
+        description: `Could not process the command. ${errorMessage}`,
         variant: "destructive",
       });
     } finally {
@@ -221,7 +272,7 @@ export default function HomePage() {
             {...commonProps}
             rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false }}
             render={({ field }) => (
-              <Input {...field} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" />
+              <Input {...field} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />
             )}
           />
         );
@@ -229,9 +280,12 @@ export default function HomePage() {
         return (
           <Controller
             {...commonProps}
-            rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false }}
+            rules={{ 
+              required: argDef.is_mandatory ? `${argDef.argName} is required.` : false,
+              validate: (value) => argDef.is_mandatory || value === '' || !isNaN(parseFloat(value)) || 'Must be a number or empty for optional.'
+            }}
             render={({ field }) => (
-              <Input type="number" {...field} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" />
+              <Input type="number" {...field} onChange={e => field.onChange(e.target.value === '' && !argDef.is_mandatory ? '' : e.target.valueAsNumber)} placeholder={argDef.example_value || `Enter ${argDef.argName}`} className="mt-1" disabled={isProcessingCommand} />
             )}
           />
         );
@@ -245,6 +299,7 @@ export default function HomePage() {
                   id={argDef.argName}
                   checked={field.value}
                   onCheckedChange={field.onChange}
+                  disabled={isProcessingCommand}
                 />
                 <Label htmlFor={argDef.argName} className="text-sm font-normal">
                   {argDef.arg_description || argDef.argName}
@@ -258,13 +313,25 @@ export default function HomePage() {
         return (
           <Controller
             {...commonProps}
-            rules={{ required: argDef.is_mandatory ? `${argDef.argName} is required.` : false }}
+            rules={{ 
+                required: argDef.is_mandatory ? `${argDef.argName} is required.` : false,
+                validate: (value) => {
+                    if (!value && !argDef.is_mandatory) return true; // Allow empty for optional
+                    try {
+                        JSON.parse(value);
+                        return true;
+                    } catch (e) {
+                        return "Invalid JSON format.";
+                    }
+                }
+            }}
             render={({ field }) => (
               <Textarea
                 {...field}
                 placeholder={argDef.example_value || `Enter JSON for ${argDef.argName}`}
                 className="mt-1 min-h-[80px] font-mono text-sm"
                 rows={3}
+                disabled={isProcessingCommand}
               />
             )}
           />
@@ -414,7 +481,7 @@ export default function HomePage() {
                   value={commandOutput}
                   readOnly
                   placeholder="Output will appear here..."
-                  className="mt-1 min-h-[100px] bg-muted/50"
+                  className="mt-1 min-h-[100px] bg-muted/50 font-mono"
                 />
               </div>
             </CardContent>
@@ -427,3 +494,4 @@ export default function HomePage() {
     </div>
   );
 }
+
