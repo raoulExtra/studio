@@ -1,7 +1,7 @@
 
 'use server';
 
-import { getDb } from '@/lib/sqlite';
+import { getDb, createFullCommandDefinitionInDb } from '@/lib/sqlite';
 import type { LoggedCommand, CommandDefinition, ArgumentDefinition } from '@/lib/types';
 
 /**
@@ -13,7 +13,6 @@ import type { LoggedCommand, CommandDefinition, ArgumentDefinition } from '@/lib
 export async function addCommand(commandName: string, argumentValues: Record<string, any>): Promise<{ id: number }> {
   const db = await getDb();
 
-  // Find the command definition
   const commandDef = await db.get<CommandDefinition>('SELECT id FROM command_definitions WHERE name = ?', commandName);
 
   if (!commandDef) {
@@ -85,4 +84,20 @@ export async function getArgumentDefinitions(commandDefinitionId: number): Promi
         commandDefinitionId
     );
     return args;
+}
+
+/**
+ * Creates a new command definition along with its arguments.
+ * @param commandName The name for the new command.
+ * @param commandDescription The description for the new command.
+ * @param args An array of argument definitions for this command.
+ * @returns The ID of the newly created command definition.
+ */
+export async function createFullCommandDefinition(
+  commandName: string,
+  commandDescription: string,
+  args: Array<Omit<ArgumentDefinition, 'id' | 'commandDefinitionId'>>
+): Promise<{ commandId: number }> {
+  // This function now directly calls the database interaction function.
+  return createFullCommandDefinitionInDb(commandName, commandDescription, args);
 }

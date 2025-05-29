@@ -3,6 +3,7 @@
 import sqlite3 from 'sqlite3';
 import { open, type Database } from 'sqlite';
 import path from 'path';
+import type { ArgumentDefinition } from '@/lib/types'; // Added for type safety
 
 // Path to the SQLite database file
 const DB_FILE = path.join(process.cwd(), 'mydb.sqlite');
@@ -64,15 +65,8 @@ async function initializeDb(): Promise<Database> {
     );
   `);
 
-  // Modify/Create commands (log) table
-  // Drop old table if exists to apply new schema (simple for dev, consider migrations for prod)
-  // We check if the columns we want to remove exist before trying to alter.
-  // This is a bit complex for SQLite, simpler to recreate if schema is drastically different in dev.
-  // For simplicity, we'll try to add new columns and assume old ones might be there or not.
-  // A more robust approach would be full migration logic.
-
   await newDbInstance.exec(`
-    CREATE TABLE IF NOT EXISTS commands_new (
+    CREATE TABLE IF NOT EXISTS commands (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       command_definition_id INTEGER NOT NULL,
       argument_values_json TEXT,
@@ -81,43 +75,13 @@ async function initializeDb(): Promise<Database> {
     );
   `);
 
-  // Check if old 'commands' table exists and if it's different
-  const oldCommandsTableInfo = await newDbInstance.all("PRAGMA table_info(commands);");
-  const oldTableHasNameColumn = oldCommandsTableInfo.some(col => col.name === 'name');
-  
-  if (oldTableHasNameColumn) { // Indicates old schema likely exists
-    const tempCommandsData = await newDbInstance.all("SELECT * FROM commands;");
-    await newDbInstance.exec("DROP TABLE IF EXISTS commands;");
-    await newDbInstance.exec("ALTER TABLE commands_new RENAME TO commands;");
-    // Here you might attempt to migrate data from tempCommandsData if needed and possible.
-    // For now, we'll just start fresh with the new schema.
-  } else if (oldCommandsTableInfo.length === 0) { // 'commands' table doesn't exist at all
-     await newDbInstance.exec("ALTER TABLE commands_new RENAME TO commands;");
-  }
-  // If 'commands' exists and already has the new schema, commands_new won't be renamed, that's fine.
-  // We can drop commands_new if it still exists and wasn't used.
-  const commandsNewStillExists = await newDbInstance.get("SELECT name FROM sqlite_master WHERE type='table' AND name='commands_new';");
-  if (commandsNewStillExists) {
-    const commandsInfo = await newDbInstance.all("PRAGMA table_info(commands);");
-    const commandsHasDefId = commandsInfo.some(col => col.name === 'command_definition_id');
-    if(commandsHasDefId) { // if 'commands' has new schema, 'commands_new' is redundant
-        await newDbInstance.exec("DROP TABLE IF EXISTS commands_new;");
-    } else { // if 'commands' has old schema, and 'commands_new' wasn't renamed (should not happen with above logic)
-        // This case implies an issue or manual intervention. For safety, leave commands_new.
-        // Or, more aggressively:
-        // await newDbInstance.exec("DROP TABLE IF EXISTS commands;");
-        // await newDbInstance.exec("ALTER TABLE commands_new RENAME TO commands;");
-    }
-  }
-
-
   // Seed file_system_items if empty
   const fsCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM file_system_items');
   if (fsCountResult && fsCountResult.count === 0) {
     await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (1, ?, ?, ?, ?)', 'snippets', 'folder', null, null);
     await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (2, ?, ?, ?, ?)', 'script.js', 'file', 1, "console.log('Hello from script.js');");
     await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (3, ?, ?, ?, ?)', 'styles.css', 'file', 1, "body { color: blue; }");
-    await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (4, ?, ?, ?, ?)', 'commands_docs', 'folder', 1, null); // Renamed 'commands' folder to avoid conflict
+    await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (4, ?, ?, ?, ?)', 'commands_docs', 'folder', 1, null);
     await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (5, ?, ?, ?, ?)', 'report.docx', 'file', 4, 'This is a mock DOCX file content.');
     await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (6, ?, ?, ?, ?)', 'data.xlsx', 'file', 4, 'This is a mock XLSX file content.');
     await newDbInstance.run('INSERT INTO file_system_items (id, name, type, parentId, content) VALUES (7, ?, ?, ?, ?)', 'agents', 'folder', null, null);
@@ -129,7 +93,6 @@ async function initializeDb(): Promise<Database> {
   // Seed command_definitions and argument_definitions if empty
   const cmdDefCount = await newDbInstance.get('SELECT COUNT(*) as count FROM command_definitions');
   if (cmdDefCount && cmdDefCount.count === 0) {
-    // Command 1: run_script
     let result = await newDbInstance.run('INSERT INTO command_definitions (name, description) VALUES (?, ?)', 'run_script', 'Executes a specified script file.');
     const runScriptId = result.lastID;
     if (runScriptId) {
@@ -137,7 +100,6 @@ async function initializeDb(): Promise<Database> {
       await newDbInstance.run('INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)', runScriptId, 'debug_mode', 'Enable debug logging.', 0, 'true', 'boolean');
     }
 
-    // Command 2: list_files
     result = await newDbInstance.run('INSERT INTO command_definitions (name, description) VALUES (?, ?)', 'list_files', 'Lists files in a directory.');
     const listFilesId = result.lastID;
     if (listFilesId) {
@@ -146,7 +108,6 @@ async function initializeDb(): Promise<Database> {
     }
   }
   
-  // Seed commands (log) table if empty (using new structure)
   const loggedCmdCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM commands');
   if (loggedCmdCountResult && loggedCmdCountResult.count === 0) {
     const runScriptDef = await newDbInstance.get("SELECT id FROM command_definitions WHERE name = 'run_script'");
@@ -170,3 +131,45 @@ async function initializeDb(): Promise<Database> {
 export async function getDb(): Promise<Database> {
   return initializeDb();
 }
+
+/**
+ * Creates a new command definition along with its arguments in a transaction.
+ */
+export async function createFullCommandDefinitionInDb(
+  commandName: string,
+  commandDescription: string,
+  args: Array<Omit<ArgumentDefinition, 'id' | 'commandDefinitionId'>>
+): Promise<{ commandId: number }> {
+  const db = await getDb();
+  try {
+    await db.run('BEGIN TRANSACTION;');
+    const cmdResult = await db.run(
+      'INSERT INTO command_definitions (name, description) VALUES (?, ?)',
+      commandName,
+      commandDescription
+    );
+    const commandId = cmdResult.lastID;
+    if (!commandId) {
+      throw new Error('Failed to create command definition.');
+    }
+
+    for (const arg of args) {
+      await db.run(
+        'INSERT INTO argument_definitions (command_definition_id, arg_name, arg_description, is_mandatory, example_value, data_type) VALUES (?, ?, ?, ?, ?, ?)',
+        commandId,
+        arg.argName,
+        arg.argDescription,
+        arg.isMandatory,
+        arg.example_value,
+        arg.dataType
+      );
+    }
+    await db.run('COMMIT;');
+    return { commandId };
+  } catch (error) {
+    await db.run('ROLLBACK;');
+    console.error('Failed to create full command definition:', error);
+    throw error; // Re-throw to be handled by the caller
+  }
+}
+
