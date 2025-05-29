@@ -6,12 +6,13 @@ import { FileExplorer } from "@/components/file-explorer/FileExplorer";
 import type { FileSystemItem } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input"; // Added Input
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { getFileSystemItems } from "@/app/actions/file-system-actions";
-import { addCommand } from "@/app/actions/command-actions"; // Import addCommand
+import { addCommand } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 
@@ -19,8 +20,11 @@ import { useToast } from "@/hooks/use-toast";
 export default function HomePage() {
   const [selectedItem, setSelectedItem] = useState<FileSystemItem | null>(null);
   const [fileContent, setFileContent] = useState<string>("");
-  const [commandInput, setCommandInput] = useState<string>("");
+  
+  const [commandNameInput, setCommandNameInput] = useState<string>(""); // New state for command name
+  const [commandArgsInput, setCommandArgsInput] = useState<string>(""); // New state for JSON args
   const [commandOutput, setCommandOutput] = useState<string>("");
+  
   const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>([]);
   const [isLoadingFileSystem, setIsLoadingFileSystem] = useState(true);
   const [isProcessingCommand, setIsProcessingCommand] = useState(false);
@@ -58,31 +62,53 @@ export default function HomePage() {
   };
 
   const handleCommandProcess = async () => {
-    if (!commandInput.trim()) {
-      setCommandOutput("Please enter a command.");
+    if (!commandNameInput.trim()) {
+      setCommandOutput("Please enter a command name.");
+      toast({
+        title: "Input Missing",
+        description: "Command name is required.",
+        variant: "destructive",
+      });
       return;
     }
+
+    let parsedArgs: Record<string, any> = {};
+    if (commandArgsInput.trim()) {
+      try {
+        parsedArgs = JSON.parse(commandArgsInput);
+        if (typeof parsedArgs !== 'object' || parsedArgs === null || Array.isArray(parsedArgs)) {
+          throw new Error("Arguments must be a JSON object.");
+        }
+      } catch (error) {
+        setCommandOutput(`Error parsing arguments JSON: ${error instanceof Error ? error.message : "Invalid JSON format"}`);
+        toast({
+          title: "Invalid Arguments",
+          description: "Argument values must be a valid JSON object.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     setIsProcessingCommand(true);
     setCommandOutput("Processing command...");
 
-    const parts = commandInput.trim().split(/\s+/);
-    const cmdName = parts[0];
-    const cmdArgs = parts.slice(1);
-
     try {
-      const result = await addCommand(cmdName, JSON.stringify(cmdArgs));
-      setCommandOutput(`Command "${cmdName}" stored with ID: ${result.id}. Arguments: ${JSON.stringify(cmdArgs)}`);
-      setCommandInput(""); // Clear input after successful processing
+      const result = await addCommand(commandNameInput, parsedArgs);
+      setCommandOutput(`Command "${commandNameInput}" stored with ID: ${result.id}. Arguments: ${JSON.stringify(parsedArgs)}`);
+      // Clear inputs after successful processing
+      setCommandNameInput(""); 
+      setCommandArgsInput("");
       toast({
         title: "Command Stored",
-        description: `Command "${cmdName}" was successfully stored.`,
+        description: `Command "${commandNameInput}" was successfully stored.`,
       });
     } catch (error) {
       console.error("Error processing command:", error);
       setCommandOutput(`Error storing command: ${error instanceof Error ? error.message : "Unknown error"}`);
       toast({
         title: "Command Error",
-        description: "Could not store the command.",
+        description: `Could not store the command. ${error instanceof Error ? error.message : ""}`,
         variant: "destructive",
       });
     } finally {
@@ -156,17 +182,28 @@ export default function HomePage() {
           <Card className="shadow-lg">
             <CardHeader>
               <CardTitle>Command Processor</CardTitle>
-              <CardDescription>Enter your command below. The command and its arguments will be stored.</CardDescription>
+              <CardDescription>Enter command name and arguments (as JSON object). It will be stored.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="command-input">Your Command</Label>
+                <Label htmlFor="command-name-input">Command Name</Label>
+                <Input
+                  id="command-name-input"
+                  value={commandNameInput}
+                  onChange={(e) => setCommandNameInput(e.target.value)}
+                  placeholder="e.g., run_script"
+                  className="mt-1"
+                  disabled={isProcessingCommand}
+                />
+              </div>
+              <div>
+                <Label htmlFor="command-args-input">Argument Values (JSON format)</Label>
                 <Textarea
-                  id="command-input"
-                  value={commandInput}
-                  onChange={(e) => setCommandInput(e.target.value)}
-                  placeholder="Type your command here... (e.g., 'run_script main.js --verbose')"
-                  className="mt-1 min-h-[100px]"
+                  id="command-args-input"
+                  value={commandArgsInput}
+                  onChange={(e) => setCommandArgsInput(e.target.value)}
+                  placeholder={'e.g., {"script_path": "/path/to/script.js", "debug_mode": true}'}
+                  className="mt-1 min-h-[100px] font-mono text-sm"
                   disabled={isProcessingCommand}
                 />
               </div>

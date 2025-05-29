@@ -2,34 +2,87 @@
 'use server';
 
 import { getDb } from '@/lib/sqlite';
-import type { Command } from '@/lib/types';
+import type { LoggedCommand, CommandDefinition } from '@/lib/types';
 
 /**
- * Adds a new command to the database.
- * @param name The name of the command.
- * @param argumentsJson A JSON string representing an array of arguments.
- * @returns The ID of the newly inserted command.
+ * Adds a new command execution to the log.
+ * @param commandName The name of the command definition.
+ * @param argumentValues An object containing argument names and their values.
+ * @returns The ID of the newly inserted command log entry.
  */
-export async function addCommand(name: string, argumentsJson: string): Promise<{ id: number }> {
+export async function addCommand(commandName: string, argumentValues: Record<string, any>): Promise<{ id: number }> {
   const db = await getDb();
+
+  // Find the command definition
+  const commandDef = await db.get<CommandDefinition>('SELECT id FROM command_definitions WHERE name = ?', commandName);
+
+  if (!commandDef) {
+    throw new Error(`Command definition for "${commandName}" not found.`);
+  }
+
   const result = await db.run(
-    'INSERT INTO commands (name, arguments_json) VALUES (?, ?)',
-    name,
-    argumentsJson
+    'INSERT INTO commands (command_definition_id, argument_values_json) VALUES (?, ?)',
+    commandDef.id,
+    JSON.stringify(argumentValues)
   );
+
   if (result.lastID === undefined) {
-    throw new Error('Failed to insert command, no ID returned.');
+    throw new Error('Failed to insert command log, no ID returned.');
   }
   return { id: result.lastID };
 }
 
 /**
- * Retrieves all commands from the database.
- * @returns A promise that resolves to an array of commands.
+ * Retrieves all logged commands from the database.
+ * @returns A promise that resolves to an array of logged commands.
  */
-export async function getCommands(): Promise<Command[]> {
+export async function getCommands(): Promise<LoggedCommand[]> {
   const db = await getDb();
-  // Cast to Command[] is safe here as we control the table schema.
-  const commands = await db.all<Command[]>('SELECT id, name, arguments_json, created_at FROM commands ORDER BY created_at DESC');
-  return commands;
+  const rows = await db.all<any[]>(`
+    SELECT 
+      c.id, 
+      c.command_definition_id, 
+      cd.name as commandName,
+      cd.description as commandDescription,
+      c.argument_values_json, 
+      c.created_at 
+    FROM commands c
+    JOIN command_definitions cd ON c.command_definition_id = cd.id
+    ORDER BY c.created_at DESC
+  `);
+
+  return rows.map(row => ({
+    id: row.id,
+    commandDefinitionId: row.command_definition_id,
+    commandName: row.commandName,
+    commandDescription: row.commandDescription,
+    argumentValues: row.argument_values_json ? JSON.parse(row.argument_values_json) : {},
+    createdAt: row.created_at,
+  }));
+}
+
+/**
+ * Retrieves all command definitions from the database.
+ * @returns A promise that resolves to an array of command definitions.
+ */
+export async function getCommandDefinitions(): Promise<CommandDefinition[]> {
+  const db = await getDb();
+  const definitions = await db.all<CommandDefinition[]>(
+    'SELECT id, name, description FROM command_definitions ORDER BY name ASC'
+  );
+  return definitions;
+}
+
+/**
+ * Retrieves argument definitions for a specific command.
+ * @param commandDefinitionId The ID of the command definition.
+ * @returns A promise that resolves to an array of argument definitions.
+ */
+export async function getArgumentDefinitions(commandDefinitionId: number): Promise<import('@/lib/types').ArgumentDefinition[]> {
+    const db = await getDb();
+    const args = await db.all<import('@/lib/types').ArgumentDefinition[]>(
+        'SELECT id, command_definition_id as commandDefinitionId, arg_name as argName, arg_description as argDescription, is_mandatory as isMandatory, example_value as exampleValue, data_type as dataType FROM argument_definitions WHERE command_definition_id = ? ORDER BY id ASC',
+        commandDefinitionId
+    );
+    return args;
 }
