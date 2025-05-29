@@ -127,7 +127,9 @@ export default function HomePage() {
   const fetchFsItems = useCallback(async (targetPath?: string) => {
     setIsLoadingFileSystem(true);
     try {
-      const items = await getFileSystemItems(targetPath);
+      // For the main file explorer, we always fetch recursively.
+      // The `list_files` command will pass its own recursive flag.
+      const items = await getFileSystemItems(targetPath, true); 
       setFileSystemItems(items);
     } catch (error) {
       console.error("Error fetching file system items:", error);
@@ -267,27 +269,27 @@ export default function HomePage() {
           else if (value === '' || value === null || value === undefined) value = null;
           else value = null; // Invalid number if not empty and not mandatory
         } else { value = numValue; }
+      } else if (argDef.dataType === 'boolean'){
+        value = !!value; // Ensure it's a boolean
       } else if (argDef.dataType === 'json') {
         try { 
             if (value === null || (typeof value === 'string' && value.trim() === '')) {
                 if (argDef.is_mandatory) {
-                    // This case will be caught by the mandatory check later
                     value = null; 
                 } else {
-                    value = null; // Optional and empty is fine
+                    value = null; 
                 }
             } else {
                 value = JSON.parse(value);
             }
         }
         catch (e) {
-          // Only set error if mandatory or non-empty string was provided
           if(argDef.is_mandatory || (typeof value === 'string' && value.trim() !== '')) {
             toast({ title: "Invalid JSON", description: `Argument "${argDef.argName}" is not valid JSON.`, variant: "destructive" });
             setCommandOutput(`Error: Argument "${argDef.argName}" is not valid JSON.`);
             jsonParsingError = true;
           } else {
-            value = null; // Optional and empty/invalid is treated as null
+            value = null; 
           }
         }
       }
@@ -311,9 +313,7 @@ export default function HomePage() {
         } else if (typeof value === 'string' && value.trim() === '') {
           isMissing = true;
         }
-        // Note: For boolean, false is a valid value. For number, 0 is valid.
-        // The checks above handle undefined, null, and empty strings.
-
+        
         if (isMissing) {
           allMandatoryArgsProvided = false;
           missingMandatoryArgsMessages.push(`Argument "${argDef.argName}" is mandatory and cannot be empty.`);
@@ -339,18 +339,19 @@ export default function HomePage() {
 
       if (selectedCommandDef.name === 'list_files') {
         const dirPath = processedArgumentValues.directory_path as string | undefined;
-        toast({ title: "Listing Files", description: `Fetching file system structure for path: ${dirPath || '(root)'}...` });
+        const recursiveFlag = !!processedArgumentValues.recursive; // Ensure boolean
+        
+        toast({ title: "Listing Files", description: `Fetching file system structure for path: ${dirPath || '(root)'}${recursiveFlag ? ' recursively' : ''}...` });
 
-        const currentFileSystemItems = await getFileSystemItems(dirPath);
+        const currentFileSystemItems = await getFileSystemItems(dirPath, recursiveFlag);
         let formattedItems = "";
         if (currentFileSystemItems.length > 0) {
           formattedItems = formatFileSystemItemsToString(currentFileSystemItems);
         } else {
-          // Check if the path itself was valid but empty, or invalid
-          const allItemsForCheck = await getFileSystemItems(); // Get all items to check path validity
+          const allItemsForCheck = await getFileSystemItems(); 
           let pathSeemsValid = false;
           if (!dirPath || dirPath === '/' || dirPath.trim() === '') {
-            pathSeemsValid = true; // Root path is always valid (even if empty)
+            pathSeemsValid = true; 
           } else {
             const segments = dirPath.replace(/^\/+|\/+$/g, '').split('/');
             let tempItems = allItemsForCheck;
@@ -358,19 +359,18 @@ export default function HomePage() {
             for (const seg of segments) {
                 const found = tempItems.find(i => i.name === seg && i.type === 'folder');
                 if (found) {
-                    tempItems = found.children || []; // Next level to check
-                    pathSeemsValid = true; // At least this part of the path is valid
+                    tempItems = found.children || []; 
+                    pathSeemsValid = true; 
                 } else {
-                    pathSeemsValid = false; // Segment not found
+                    pathSeemsValid = false; 
                     segmentFoundCurrentLoop = false;
                     break;
                 }
             }
-            // If all segments were processed and found, the path is valid up to the last segment
              if (segments.length > 0 && !segmentFoundCurrentLoop) {
-                pathSeemsValid = false; // Path is invalid if a segment was not found
+                pathSeemsValid = false;
              } else if (segments.length > 0 && segmentFoundCurrentLoop) {
-                pathSeemsValid = true; // Path is valid if all segments were found
+                pathSeemsValid = true;
              }
           }
           
@@ -381,12 +381,11 @@ export default function HomePage() {
           }
         }
 
-        setCommandOutput(`--- File System List for "${dirPath || '(root)'}" ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
+        setCommandOutput(`--- File System List for "${dirPath || '(root)'}" (Recursive: ${recursiveFlag}) ---\n${formattedItems}\n\n--- Log Entry ---\n${outputMessage}`);
         toast({ title: "Files Listed & Command Logged", description: `File structure for "${dirPath || '(root)'}" displayed and "${selectedCommandDef.name}" was successfully logged.` });
-        await fetchFsItems(); // Refresh main file explorer
+        await fetchFsItems();
       } else if (selectedCommandDef.name === 'md') {
         const dirPath = processedArgumentValues.path as string;
-        // Mandatory path check already happened above
         toast({ title: "Creating Directory", description: `Attempting to create directory: ${dirPath}...` });
         const mdResult = await createDirectory(dirPath);
         if (mdResult.success) {
@@ -399,7 +398,6 @@ export default function HomePage() {
         }
       } else if (selectedCommandDef.name === 'rd') {
         const dirPath = processedArgumentValues.path as string;
-        // Mandatory path check already happened above
         toast({ title: "Removing Directory", description: `Attempting to remove directory: ${dirPath}...` });
         const rdResult = await removeDirectory(dirPath);
         if (rdResult.success) {
@@ -415,7 +413,6 @@ export default function HomePage() {
         toast({ title: "Command Logged", description: `Command "${selectedCommandDef.name}" was successfully logged.` });
       }
 
-      // Reset form with example values
       const defaultValues: CommandFormValues = {};
       argumentDefinitions.forEach(arg => {
         if (arg.dataType === 'boolean') defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
@@ -462,7 +459,8 @@ export default function HomePage() {
     setIsProcessingCommand(true);
     setCommandOutput("Fetching file system database items...");
     try {
-      const items = await getFileSystemItems(); // Fetch all items from root
+      // Always fetch recursively for raw data display
+      const items = await getFileSystemItems(undefined, true); 
       if (items.length === 0) {
         setCommandOutput("No items found in the file system database.");
       } else {
@@ -549,13 +547,13 @@ export default function HomePage() {
             title: "Command Updated!",
             description: `Command "${data.commandName}" has been successfully updated.`,
         });
-        setSelectedCommandForUpdate(null); // Clear selection
-        resetUpdateCmdForm({ // Reset form
+        setSelectedCommandForUpdate(null); 
+        resetUpdateCmdForm({ 
             commandName: "",
             commandDescription: "",
             arguments: [{ argName: "", argDescription: "", dataType: "string", isMandatory: false, exampleValue: "" }],
         });
-        await fetchCmdDefs(); // Refresh command definitions list
+        await fetchCmdDefs(); 
     } catch (error) {
         console.error("Error updating command:", error);
         const errorMessage = error instanceof Error ? error.message : "Unknown error during command update.";

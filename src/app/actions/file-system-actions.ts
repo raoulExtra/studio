@@ -12,7 +12,7 @@ interface DbFileItem {
   content?: string | null;
 }
 
-// Helper function to recursively build the tree
+// Helper function to recursively build the tree - this function always builds the full potential subtree
 function buildTree(items: DbFileItem[], parentId: number | null): FileSystemItem[] {
   return items
     .filter((item) => item.parentId === parentId)
@@ -34,7 +34,7 @@ function buildTree(items: DbFileItem[], parentId: number | null): FileSystemItem
     });
 }
 
-export async function getFileSystemItems(targetPathString?: string): Promise<FileSystemItem[]> {
+export async function getFileSystemItems(targetPathString?: string, isRecursive: boolean = true): Promise<FileSystemItem[]> {
   try {
     const db = await getDb();
     const dbItems = await db.all<DbFileItem[]>('SELECT id, name, type, parentId, content FROM file_system_items');
@@ -61,21 +61,28 @@ export async function getFileSystemItems(targetPathString?: string): Promise<Fil
       if (pathFound) {
         startNodeId = currentParentId;
       } else {
-        // Path not fully resolved or invalid
         pathResolved = false;
       }
     } else {
-      // Root directory or empty path means list from root
       startNodeId = null;
     }
     
     if (!pathResolved) {
-        // If path was specified but not resolved, return empty array.
-        // This indicates "directory not found" to the caller.
         return [];
     }
 
-    const tree = buildTree(dbItems, startNodeId);
+    let tree = buildTree(dbItems, startNodeId);
+
+    // If not recursive, prune children of the direct items from the target path
+    if (!isRecursive && tree.length > 0) {
+      tree = tree.map(item => {
+        if (item.type === 'folder') {
+          return { ...item, children: undefined };
+        }
+        return item;
+      });
+    }
+
     return tree;
 
   } catch (error) {
@@ -196,12 +203,11 @@ export async function removeDirectory(fullPath: string): Promise<{ success: bool
   const dirToRemove = await db.get<DbFileItem>(
     'SELECT id, name, type FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
     dirToRemoveName,
-    'folder', // Initially query for type 'folder'
+    'folder', 
     parentId
   );
 
   if (!dirToRemove) {
-     // If not found as a folder, check if it exists as a file to give a more specific error
     const itemExistsAsFile = await db.get<DbFileItem>(
         'SELECT id, name, type FROM file_system_items WHERE name = ? AND type = ? AND parentId IS ?',
         dirToRemoveName,
@@ -214,15 +220,10 @@ export async function removeDirectory(fullPath: string): Promise<{ success: bool
     return { success: false, message: `Directory "${normalizedPath}" not found.` };
   }
   
-  // This check is now more robust because we first specifically look for a folder.
-  // If dirToRemove is found, it's guaranteed to be a folder due to the query above.
-  // However, keeping an explicit check in case the query was broader is not harmful.
   if (dirToRemove.type !== 'folder') {
-      // This case should ideally be caught by the specific queries above.
       return { success: false, message: `Item "${normalizedPath}" is not a directory.` };
   }
 
-  // Check if the directory is empty
   const childrenCount = await db.get<{ count: number }>(
     'SELECT COUNT(*) as count FROM file_system_items WHERE parentId = ?',
     dirToRemove.id
@@ -237,7 +238,6 @@ export async function removeDirectory(fullPath: string): Promise<{ success: bool
     if (result.changes && result.changes > 0) {
       return { success: true, message: `Directory "${normalizedPath}" removed successfully.` };
     } else {
-      // This case might happen if the ID was found but delete affected 0 rows, which is unusual.
       return { success: false, message: `Failed to remove directory "${normalizedPath}" from database. No rows affected.` };
     }
   } catch (error) {
