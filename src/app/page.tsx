@@ -19,7 +19,7 @@ import { getFileSystemItems, createDirectory, removeDirectory } from "@/app/acti
 import { addCommand, getCommands, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition, updateFullCommandDefinition } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, Edit3, Eye } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, Edit3, Eye, Database } from "lucide-react";
 
 type CommandFormValues = Record<string, any>;
 
@@ -458,6 +458,28 @@ export default function HomePage() {
     }
   };
 
+  const handleShowFileSystemDbData = async () => {
+    setIsProcessingCommand(true);
+    setCommandOutput("Fetching file system database items...");
+    try {
+      const items = await getFileSystemItems(); // Fetch all items from root
+      if (items.length === 0) {
+        setCommandOutput("No items found in the file system database.");
+      } else {
+        setCommandOutput(JSON.stringify(items, null, 2));
+      }
+      toast({ title: "File System DB Data Displayed", description: "Fetched the structured file system data." });
+    } catch (error) {
+      console.error("Error fetching file system DB data:", error);
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      setCommandOutput(`Error fetching file system DB data: ${errorMessage}`);
+      toast({ title: "Fetch Error", description: "Could not fetch file system DB data.", variant: "destructive" });
+    } finally {
+      setIsProcessingCommand(false);
+    }
+  };
+
+
   const renderArgumentInput = (argDef: ArgumentDefinition) => {
     const commonProps = { name: argDef.argName, control: processCmdControl };
     switch (argDef.dataType) {
@@ -595,11 +617,15 @@ export default function HomePage() {
                   </div>
                 )}
                  {!isLoadingArgDefs && selectedCommandDef && argumentDefinitions.length === 0 && (<p className="text-sm text-muted-foreground mt-4 border-t pt-4">This command takes no arguments.</p>)}
-                <div className="flex space-x-2">
-                    <Button type="submit" className="w-full md:w-auto" disabled={isProcessingCommand || !selectedCommandDef || isLoadingArgDefs || isDefiningCommand || isUpdatingCommand}>{isProcessingCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Process Command</Button>
-                    <Button type="button" variant="outline" onClick={handleViewLoggedCommands} className="w-full md:w-auto" disabled={isProcessingCommand || isDefiningCommand || isUpdatingCommand}>
+                <div className="flex space-x-2 flex-wrap gap-2">
+                    <Button type="submit" className="flex-grow md:flex-grow-0" disabled={isProcessingCommand || !selectedCommandDef || isLoadingArgDefs || isDefiningCommand || isUpdatingCommand}>{isProcessingCommand && !commandOutput.startsWith("Fetching") ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Process Command</Button>
+                    <Button type="button" variant="outline" onClick={handleViewLoggedCommands} className="flex-grow md:flex-grow-0" disabled={isProcessingCommand || isDefiningCommand || isUpdatingCommand}>
                         {isProcessingCommand && commandOutput.startsWith("Fetching logged commands...") ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
                         View Logs
+                    </Button>
+                    <Button type="button" variant="outline" onClick={handleShowFileSystemDbData} className="flex-grow md:flex-grow-0" disabled={isProcessingCommand || isDefiningCommand || isUpdatingCommand}>
+                        {isProcessingCommand && commandOutput.startsWith("Fetching file system database items...") ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Database className="mr-2 h-4 w-4" />}
+                        Show File DB Structure
                     </Button>
                 </div>
               </form>
@@ -831,5 +857,7 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
 
     
