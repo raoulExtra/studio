@@ -16,10 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { getFileSystemItems, createDirectory, removeDirectory } from "@/app/actions/file-system-actions";
-import { addCommand, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition, updateFullCommandDefinition } from "@/app/actions/command-actions";
+import { addCommand, getCommands, getCommandDefinitions, getArgumentDefinitions, createFullCommandDefinition, updateFullCommandDefinition } from "@/app/actions/command-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, Edit3 } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, Edit3, Eye } from "lucide-react";
 
 type CommandFormValues = Record<string, any>;
 
@@ -437,6 +437,27 @@ export default function HomePage() {
     }
   };
 
+  const handleViewLoggedCommands = async () => {
+    setIsProcessingCommand(true);
+    setCommandOutput("Fetching logged commands...");
+    try {
+      const loggedCommands = await getCommands();
+      if (loggedCommands.length === 0) {
+        setCommandOutput("No commands have been logged yet.");
+      } else {
+        setCommandOutput(JSON.stringify(loggedCommands, null, 2));
+      }
+      toast({ title: "Logged Commands Displayed", description: "Fetched command history from the database." });
+    } catch (error) {
+      console.error("Error fetching logged commands:", error);
+      const errorMessage = error instanceof Error ? error.message : "Unknown error";
+      setCommandOutput(`Error fetching logged commands: ${errorMessage}`);
+      toast({ title: "Fetch Error", description: "Could not fetch logged commands.", variant: "destructive" });
+    } finally {
+      setIsProcessingCommand(false);
+    }
+  };
+
   const renderArgumentInput = (argDef: ArgumentDefinition) => {
     const commonProps = { name: argDef.argName, control: processCmdControl };
     switch (argDef.dataType) {
@@ -574,7 +595,13 @@ export default function HomePage() {
                   </div>
                 )}
                  {!isLoadingArgDefs && selectedCommandDef && argumentDefinitions.length === 0 && (<p className="text-sm text-muted-foreground mt-4 border-t pt-4">This command takes no arguments.</p>)}
-                <Button type="submit" className="w-full md:w-auto" disabled={isProcessingCommand || !selectedCommandDef || isLoadingArgDefs || isDefiningCommand || isUpdatingCommand}>{isProcessingCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Process Command</Button>
+                <div className="flex space-x-2">
+                    <Button type="submit" className="w-full md:w-auto" disabled={isProcessingCommand || !selectedCommandDef || isLoadingArgDefs || isDefiningCommand || isUpdatingCommand}>{isProcessingCommand ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Process Command</Button>
+                    <Button type="button" variant="outline" onClick={handleViewLoggedCommands} className="w-full md:w-auto" disabled={isProcessingCommand || isDefiningCommand || isUpdatingCommand}>
+                        {isProcessingCommand && commandOutput.startsWith("Fetching logged commands...") ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Eye className="mr-2 h-4 w-4" />}
+                        View Logs
+                    </Button>
+                </div>
               </form>
               <div><Label htmlFor="command-output">Output</Label><Textarea id="command-output" value={commandOutput} readOnly placeholder="Output will appear here..." className="mt-1 min-h-[100px] bg-muted/50 font-mono"/></div>
             </CardContent>
@@ -805,4 +832,4 @@ export default function HomePage() {
   );
 }
 
-
+    
