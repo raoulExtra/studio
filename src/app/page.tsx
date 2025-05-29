@@ -10,8 +10,45 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { getFileSystemItems } from "@/app/actions/file-system-actions";
-import { Skeleton } from "@/components/ui/skeleton";
+// import { getFileSystemItems } from "@/app/actions/file-system-actions"; // Removed
+// import { Skeleton } from "@/components/ui/skeleton"; // Removed as loading state is removed
+
+// Mock data for file system items (restored)
+const mockFileSystemItems: FileSystemItem[] = [
+  {
+    id: "1",
+    name: "snippets",
+    type: "folder",
+    children: [
+      { id: "2", name: "script.js", type: "file", content: "console.log('Hello from script.js');" },
+      { id: "3", name: "styles.css", type: "file", content: "body { color: blue; }" },
+      {
+        id: "4",
+        name: "commands", // formerly "Work"
+        type: "folder",
+        children: [
+          { id: "5", name: "report.docx", type: "file", content: "This is a mock DOCX file." },
+          { id: "6", name: "data.xlsx", type: "file", content: "This is a mock XLSX file." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "7",
+    name: "agents", // formerly "Pictures"
+    type: "folder",
+    children: [
+      { id: "8", name: "photo1.jpg", type: "file", content: "Mock JPEG content for photo1." },
+      { id: "9", name: "photo2.png", type: "file", content: "Mock PNG content for photo2." },
+    ],
+  },
+  {
+    id: "10",
+    name: "threads", // New top-level folder
+    type: "folder",
+    children: [],
+  },
+];
 
 
 export default function HomePage() {
@@ -19,28 +56,11 @@ export default function HomePage() {
   const [fileContent, setFileContent] = useState<string>("");
   const [commandInput, setCommandInput] = useState<string>("");
   const [commandOutput, setCommandOutput] = useState<string>("");
-  const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [fileSystemItems, setFileSystemItems] = useState<FileSystemItem[]>(mockFileSystemItems); // Initialize with mock data
+  // const [isLoading, setIsLoading] = useState(true); // Removed
 
-  useEffect(() => {
-    async function fetchData() {
-      setIsLoading(true);
-      try {
-        const items = await getFileSystemItems();
-        // The server action should return children of 'Coordinator' directly,
-        // or we find 'Coordinator' and use its children.
-        // Let's assume getFileSystemItems returns the items starting from under Coordinator.
-        setFileSystemItems(items);
-      } catch (error) {
-        console.error("Failed to load file system items:", error);
-        setFileSystemItems([]); // Set to empty or show error state
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchData();
-  }, []);
-
+  // useEffect for fetching data from server action removed
+  // Data is now initialized directly from mockFileSystemItems
 
   const handleItemSelected = (item: FileSystemItem) => {
     setSelectedItem(item);
@@ -62,21 +82,8 @@ export default function HomePage() {
       </header>
       <main className="flex-1 flex flex-col md:flex-row items-start p-4 md:p-8 space-y-6 md:space-y-0 md:space-x-6">
         <div className="w-full md:w-1/3 lg:w-1/4">
-          {isLoading ? (
-            <Card className="w-full max-w-md shadow-lg">
-              <CardHeader>
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-              </CardContent>
-            </Card>
-          ) : (
-            <FileExplorer items={fileSystemItems} onItemSelected={handleItemSelected} title="Coordinator" description="Browse and manage your items." />
-          )}
+          {/* Removed Skeleton loading state, directly render FileExplorer */}
+          <FileExplorer items={fileSystemItems} onItemSelected={handleItemSelected} title="Coordinator" description="Browse and manage your items." />
         </div>
         <div className="w-full md:w-2/3 lg:w-3/4 flex flex-col space-y-6">
           {selectedItem && selectedItem.type === 'file' ? (

@@ -1,6 +1,6 @@
 
 import type {NextConfig} from 'next';
-import path from 'path'; // Import the 'path' module
+// import path from 'path'; // No longer needed for pg-hstore alias
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -29,25 +29,17 @@ const nextConfig: NextConfig = {
 
       // Exclude server-specific modules from client-side bundle
       // Merging new aliases with existing ones
+      // Removed database-specific aliases: 'pg', 'pg-native', 'pg-query-stream', 'pg-connection-string', 'sqlite3', 'tedious', 'mysql2', 'oracledb', 'pg-hstore'
       Object.assign(config.resolve.alias, {
-        'pg': false,
-        'pg-native': false,
-        'pg-query-stream': false,
-        'pg-connection-string': false,
-        'sqlite3': false,
-        'tedious': false,
-        'mysql2': false,
-        'oracledb': false,
-        // Point 'pg-hstore' to our empty module for client-side bundles
-        'pg-hstore': path.resolve(__dirname, 'src/lib/empty-module.ts'),
+        // Add other client-side specific aliases here if needed in the future
       });
 
       // Merging new fallbacks with existing ones
+      // Retained general fallbacks, removed pg-native as it was specific to pg
       Object.assign(config.resolve.fallback, {
         fs: false,
         net: false,
         tls: false,
-        'pg-native': false, 
       });
     }
     // Important: return the modified config
