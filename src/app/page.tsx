@@ -148,7 +148,8 @@ export default function HomePage() {
             if (arg.dataType === 'boolean') {
               defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
             } else if (arg.dataType === 'number') {
-              defaultValues[arg.argName] = arg.example_value ? parseFloat(arg.example_value) : '';
+              const numVal = arg.example_value ? parseFloat(arg.example_value) : NaN;
+              defaultValues[arg.argName] = isNaN(numVal) ? '' : numVal;
             } else {
               defaultValues[arg.argName] = arg.example_value || '';
             }
@@ -290,7 +291,10 @@ export default function HomePage() {
       const defaultValues: CommandFormValues = {};
       argumentDefinitions.forEach(arg => {
         if (arg.dataType === 'boolean') defaultValues[arg.argName] = arg.example_value === 'true' ? true : false;
-        else if (arg.dataType === 'number') defaultValues[arg.argName] = arg.example_value ? parseFloat(arg.example_value) : '';
+        else if (arg.dataType === 'number') {
+            const numVal = arg.example_value ? parseFloat(arg.example_value) : NaN;
+            defaultValues[arg.argName] = isNaN(numVal) ? '' : numVal;
+        }
         else defaultValues[arg.argName] = arg.example_value || '';
       });
       resetProcessCmdForm(defaultValues);
@@ -497,3 +501,5 @@ export default function HomePage() {
   );
 }
 
+
+    
