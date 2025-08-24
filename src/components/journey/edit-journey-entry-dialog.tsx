@@ -43,10 +43,12 @@ export function EditJourneyEntryDialog({ entry, isOpen, onClose, onSuccess }: Ed
   });
 
   useEffect(() => {
-    reset({
-      ...entry,
-      entryDate: new Date(entry.entryDate),
-    });
+    if (entry) {
+        reset({
+            ...entry,
+            entryDate: new Date(entry.entryDate),
+        });
+    }
   }, [entry, reset]);
 
   const onSubmit: SubmitHandler<JourneyFormValues> = async (data) => {
@@ -182,5 +184,3 @@ export function EditJourneyEntryDialog({ entry, isOpen, onClose, onSuccess }: Ed
     </Dialog>
   );
 }
-
-    

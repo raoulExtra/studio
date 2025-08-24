@@ -22,7 +22,7 @@ export async function addJourneyEntry(
     content,
     category,
     mood,
-    entryDate.toISOString()
+    entryDate.toISOString() // Convert date to ISO string for DB
   );
 
   if (result.lastID === undefined) {
@@ -60,7 +60,7 @@ export async function updateJourneyEntry(
     content,
     category,
     mood,
-    entryDate.toISOString(),
+    entryDate.toISOString(), // Convert date to ISO string for DB
     id
   );
    if (result.changes === 0) {
