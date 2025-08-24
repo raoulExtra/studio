@@ -231,5 +231,3 @@ export async function updateGoalOrder(category: JourneyCategory, orderedIds: num
         throw new Error('Failed to update goal order.');
     }
 }
-
-    
