@@ -1,21 +1,17 @@
+
 import type {Metadata} from 'next';
-import { Inter, Roboto_Mono } from 'next/font/google'; // Changed to Inter and Roboto_Mono
+import { Inter } from 'next/font/google';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 const inter = Inter({
   subsets: ['latin'],
-  variable: '--font-sans', // Using a general variable name
-});
-
-const roboto_mono = Roboto_Mono({
-  subsets: ['latin'],
-  variable: '--font-mono', // Using a general variable name
+  variable: '--font-sans',
 });
 
 export const metadata: Metadata = {
-  title: 'SnippetFlow - AI Powered Code Snippets',
-  description: 'Generate, improve, and manage code snippets with AI.',
+  title: 'My Growth Journey',
+  description: 'A personal space to track your growth, reflections, and goals.',
 };
 
 export default function RootLayout({
@@ -25,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${roboto_mono.variable} antialiased font-sans`}>
+      <body className={`${inter.variable} antialiased font-sans`}>
         {children}
         <Toaster />
       </body>

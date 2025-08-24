@@ -1,5 +1,4 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/generate-snippet.ts';
-import '@/ai/flows/improve-snippet.ts';
+// AI flows are not used in the new application, this can be cleared.
