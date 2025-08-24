@@ -6,7 +6,7 @@ import type { JourneyEntry, JourneyCategory, JourneyMood, Goal } from '@/lib/typ
 
 /**
  * Adds a new journey entry to the database.
- * @returns The ID of the newly inserted entry.
+ * @returns The newly created journey entry.
  */
 export async function addJourneyEntry(
     title: string, 
@@ -14,7 +14,7 @@ export async function addJourneyEntry(
     category: JourneyCategory, 
     mood: JourneyMood,
     entryDate: Date
-): Promise<{ id: number }> {
+): Promise<JourneyEntry> {
   const db = await getDb();
   const result = await db.run(
     'INSERT INTO journey_entries (title, content, category, mood, entryDate) VALUES (?, ?, ?, ?, ?)',
@@ -28,7 +28,17 @@ export async function addJourneyEntry(
   if (result.lastID === undefined) {
     throw new Error('Failed to insert journey entry, no ID returned.');
   }
-  return { id: result.lastID };
+
+  const newEntry = await db.get<JourneyEntry>(
+      'SELECT * FROM journey_entries WHERE id = ?',
+      result.lastID
+  );
+
+  if (!newEntry) {
+      throw new Error('Failed to retrieve newly created journey entry.');
+  }
+
+  return newEntry;
 }
 
 /**
@@ -221,3 +231,5 @@ export async function updateGoalOrder(category: JourneyCategory, orderedIds: num
         throw new Error('Failed to update goal order.');
     }
 }
+
+    

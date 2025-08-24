@@ -126,6 +126,7 @@ export default function HomePage() {
   });
   
   const fetchEntries = useCallback(async () => {
+    setIsLoading(true);
     try {
       const fetchedEntries = await getJourneyEntries();
       setEntries(fetchedEntries);
@@ -154,7 +155,7 @@ export default function HomePage() {
         description: "Your new journey entry has been saved.",
       });
       reset(defaultFormValues);
-      fetchEntries(); // Refetch entries to show the new one
+      fetchEntries();
     } catch (error) {
       console.error("Failed to save entry:", error);
       toast({
@@ -168,6 +169,8 @@ export default function HomePage() {
   };
 
   const handleDelete = async (id: number) => {
+    // Optimistic update
+    setEntries(prevEntries => prevEntries.filter(entry => entry.id !== id));
     try {
       await deleteJourneyEntry(id);
       toast({
@@ -175,7 +178,6 @@ export default function HomePage() {
         description: "Your journey entry has been removed.",
         variant: "destructive",
       });
-      fetchEntries(); // Refetch to update the list
     } catch (error) {
       console.error("Failed to delete entry:", error);
        toast({
@@ -183,6 +185,7 @@ export default function HomePage() {
         description: "Could not remove the entry. Please try again.",
         variant: "destructive",
       });
+      fetchEntries(); // Refetch to get back to a consistent state
     }
   };
 
@@ -376,3 +379,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
