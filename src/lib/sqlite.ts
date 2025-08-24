@@ -64,9 +64,31 @@ async function initializeDb(): Promise<Database> {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       category TEXT NOT NULL CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
       description TEXT NOT NULL,
-      displayOrder INTEGER NOT NULL
+      displayOrder INTEGER NOT NULL DEFAULT 0
     );
   `);
+
+  // Simple migration: Add displayOrder column if it doesn't exist
+  try {
+    // PRAGMA table_info returns one row for each column in the table
+    const columns = await newDbInstance.all(`PRAGMA table_info(goals)`);
+    const hasDisplayOrder = columns.some(col => col.name === 'displayOrder');
+
+    if (!hasDisplayOrder) {
+      console.log("Migrating 'goals' table: Adding 'displayOrder' column.");
+      await newDbInstance.exec('ALTER TABLE goals ADD COLUMN displayOrder INTEGER NOT NULL DEFAULT 0');
+      // When migrating, we need to ensure existing goals get a display order.
+      // We'll just order them by their ID for now.
+      await newDbInstance.exec(`
+        UPDATE goals 
+        SET displayOrder = (SELECT COUNT(*) FROM goals g2 WHERE g2.category = goals.category AND g2.id <= goals.id) - 1
+      `);
+    }
+  } catch (e) {
+      // This might happen if the table doesn't exist yet, which is fine.
+      console.error("Could not perform migration check:", e);
+  }
+
 
   // Drop old unique index if it exists
   await newDbInstance.exec(`DROP INDEX IF EXISTS idx_goals_category;`);
