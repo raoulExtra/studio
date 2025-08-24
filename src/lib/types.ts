@@ -53,3 +53,19 @@ export const linkFormSchema = z.object({
 });
 
 export type LinkFormValues = z.infer<typeof linkFormSchema>;
+
+// Zod schemas for the AI Seeding Flow
+export const SeedLinksInputSchema = z.object({
+  seedTerm: z.string().describe('The central term to generate related links for.'),
+});
+export type SeedLinksInput = z.infer<typeof SeedLinksInputSchema>;
+
+export const SeedLinksOutputSchema = z.object({
+    links: z.array(z.object({
+        src: z.string().describe('The original seed term.'),
+        target: z.string().describe('A semantically related term or concept.'),
+        degree_direction: z.number().describe('A random direction for the link, from 0 to 359.'),
+        distance: z.number().describe('A random distance for the link, from 50 to 200.'),
+    })).describe('An array of generated semantic links.'),
+});
+export type SeedLinksOutput = z.infer<typeof SeedLinksOutputSchema>;
