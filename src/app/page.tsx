@@ -15,32 +15,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil, XCircle } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil } from "lucide-react";
 import { format } from 'date-fns';
 import { enGB } from 'date-fns/locale';
 
-
 import type { JourneyEntry, JourneyCategory, JourneyMood } from "@/lib/types";
-import { addJourneyEntry, getJourneyEntries, deleteJourneyEntry, updateJourneyEntry } from "@/app/actions/journey-actions";
+import { journeyFormSchema, type JourneyFormValues } from "@/lib/types";
+import { addJourneyEntry, getJourneyEntries, deleteJourneyEntry } from "@/app/actions/journey-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AppHeader } from "@/components/layout/app-header";
 import { GoalManager } from "@/components/goals/goal-manager";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
+import { EditJourneyEntryDialog } from "@/components/journey/edit-journey-entry-dialog";
 
-const journeyFormSchema = z.object({
-  id: z.number().optional(),
-  title: z.string().min(3, "Title must be at least 3 characters.").max(100),
-  content: z.string().min(10, "Content must be at least 10 characters.").max(5000),
-  category: z.enum(['Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance']),
-  mood: z.enum(['Happy', 'Content', 'Neutral', 'Challenged', 'Sad']),
-  entryDate: z.date({
-    required_error: "A date for the entry is required.",
-  }),
-});
-
-type JourneyFormValues = z.infer<typeof journeyFormSchema>;
 
 const defaultFormValues: JourneyFormValues = {
     title: "",
@@ -67,7 +56,7 @@ const moodIcons: Record<JourneyMood, React.ReactNode> = {
   Sad: <Frown className="h-5 w-5 text-indigo-500" />,
 };
 
-function JourneyEntryCard({ entry, onDelete, onEdit }: { entry: JourneyEntry, onDelete: (id: number) => void, onEdit: (entry: JourneyEntry) => void }) {
+function JourneyEntryCard({ entry, onDelete, onEditRequest }: { entry: JourneyEntry, onDelete: (id: number) => void, onEditRequest: (entry: JourneyEntry) => void }) {
   return (
     <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
       <CardHeader>
@@ -86,7 +75,7 @@ function JourneyEntryCard({ entry, onDelete, onEdit }: { entry: JourneyEntry, on
                 </div>
             </div>
             <div className="flex items-center">
-                 <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground hover:text-primary" onClick={() => onEdit(entry)}>
+                 <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground hover:text-primary" onClick={() => onEditRequest(entry)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
                  <AlertDialog>
@@ -128,12 +117,10 @@ export default function HomePage() {
   const [entries, setEntries] = useState<JourneyEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editingEntryId, setEditingEntryId] = useState<number | null>(null);
+  const [editingEntry, setEditingEntry] = useState<JourneyEntry | null>(null);
   const { toast } = useToast();
-  const formAccordionRef = useRef<HTMLButtonElement>(null);
 
-
-  const { register, handleSubmit, control, reset, setValue, formState: { errors } } = useForm<JourneyFormValues>({
+  const { register, handleSubmit, control, reset, formState: { errors } } = useForm<JourneyFormValues>({
     resolver: zodResolver(journeyFormSchema),
     defaultValues: defaultFormValues,
   });
@@ -158,48 +145,16 @@ export default function HomePage() {
     fetchEntries();
   }, [fetchEntries]);
 
-  const handleEdit = (entry: JourneyEntry) => {
-    setEditingEntryId(entry.id);
-    reset({
-        id: entry.id,
-        title: entry.title,
-        content: entry.content,
-        category: entry.category,
-        mood: entry.mood,
-        entryDate: new Date(entry.entryDate),
-    });
-     // Open the accordion if it's not already open
-    if(formAccordionRef.current?.getAttribute('data-state') === 'closed') {
-        formAccordionRef.current?.click();
-    }
-    // Scroll to top of page to make form visible
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-  
-  const handleCancelEdit = () => {
-    setEditingEntryId(null);
-    reset(defaultFormValues);
-  };
-
-
   const onSubmit: SubmitHandler<JourneyFormValues> = async (data) => {
     setIsSubmitting(true);
     try {
-      if (editingEntryId) {
-        await updateJourneyEntry(editingEntryId, data.title, data.content, data.category, data.mood, data.entryDate);
-        toast({
-          title: "Entry Updated!",
-          description: "Your journey entry has been successfully updated.",
-        });
-      } else {
-        await addJourneyEntry(data.title, data.content, data.category, data.mood, data.entryDate);
-        toast({
-          title: "Entry Added!",
-          description: "Your new journey entry has been saved.",
-        });
-      }
-      handleCancelEdit(); // Reset form and editing state
-      fetchEntries(); // Refetch entries to show the new/updated one
+      await addJourneyEntry(data.title, data.content, data.category, data.mood, data.entryDate);
+      toast({
+        title: "Entry Added!",
+        description: "Your new journey entry has been saved.",
+      });
+      reset(defaultFormValues);
+      fetchEntries(); // Refetch entries to show the new one
     } catch (error) {
       console.error("Failed to save entry:", error);
       toast({
@@ -231,6 +186,18 @@ export default function HomePage() {
     }
   };
 
+  const handleEditRequest = (entry: JourneyEntry) => {
+      setEditingEntry(entry);
+  };
+  
+  const handleEditCancel = () => {
+      setEditingEntry(null);
+  };
+
+  const handleEditSuccess = () => {
+      setEditingEntry(null);
+      fetchEntries();
+  };
 
   return (
      <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -245,15 +212,15 @@ export default function HomePage() {
              <Accordion type="multiple" defaultValue={['add-entry']} className="w-full space-y-4">
                 <AccordionItem value="add-entry" className="border-none">
                     <Card className="shadow-md">
-                        <AccordionTrigger ref={formAccordionRef} className="p-6 hover:no-underline">
+                        <AccordionTrigger className="p-6 hover:no-underline">
                              <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-                                {editingEntryId ? <Pencil className="mr-3 h-6 w-6" /> : <PlusCircle className="mr-3 h-6 w-6" />}
-                                {editingEntryId ? 'Edit Entry' : 'Add a New Entry'}
+                                <PlusCircle className="mr-3 h-6 w-6" />
+                                Add a New Entry
                             </CardTitle>
                         </AccordionTrigger>
                         <AccordionContent className="px-6">
                             <CardDescription className="mb-6 -mt-4">
-                                {editingEntryId ? 'Update the details of your journey entry.' : "What's on your mind today? Capture a moment in your journey."}
+                                What's on your mind today? Capture a moment in your journey.
                             </CardDescription>
                             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                               <div>
@@ -348,14 +315,8 @@ export default function HomePage() {
                               <div className="flex items-center gap-2">
                                 <Button type="submit" className="flex-1" disabled={isSubmitting}>
                                     {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                    {editingEntryId ? 'Save Changes' : 'Save Entry'}
+                                    Save Entry
                                 </Button>
-                                {editingEntryId && (
-                                    <Button type="button" variant="outline" onClick={handleCancelEdit}>
-                                        <XCircle className="mr-2 h-4 w-4" />
-                                        Cancel
-                                    </Button>
-                                )}
                               </div>
                             </form>
                         </AccordionContent>
@@ -376,7 +337,7 @@ export default function HomePage() {
              ) : entries.length > 0 ? (
                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                  {entries.map(entry => (
-                   <JourneyEntryCard key={entry.id} entry={entry} onDelete={handleDelete} onEdit={handleEdit} />
+                   <JourneyEntryCard key={entry.id} entry={entry} onDelete={handleDelete} onEditRequest={handleEditRequest} />
                  ))}
                </div>
              ) : (
@@ -390,6 +351,14 @@ export default function HomePage() {
              )}
           </div>
         </div>
+        {editingEntry && (
+            <EditJourneyEntryDialog
+                entry={editingEntry}
+                isOpen={!!editingEntry}
+                onClose={handleEditCancel}
+                onSuccess={handleEditSuccess}
+            />
+        )}
       </main>
       <footer className="p-4 border-t text-center text-sm text-muted-foreground">
         My Growth Journey
@@ -397,3 +366,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
