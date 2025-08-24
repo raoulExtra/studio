@@ -146,11 +146,11 @@ export default function HomePage() {
     fetchEntries();
   }, [fetchEntries]);
 
-  const onSubmit: SubmitHandler<JourneyFormValues> = async (data) => {
+ const onSubmit: SubmitHandler<JourneyFormValues> = async (data) => {
     setIsSubmitting(true);
     try {
       const newEntry = await addJourneyEntry(data.title, data.content, data.category, data.mood, data.entryDate);
-      setEntries(prevEntries => [newEntry, ...prevEntries]);
+      setEntries(prevEntries => [newEntry, ...prevEntries].sort((a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime()));
       toast({
         title: "Entry Added!",
         description: "Your new journey entry has been saved.",
@@ -168,8 +168,8 @@ export default function HomePage() {
     }
   };
 
+
   const handleDelete = async (id: number) => {
-    // Optimistic update
     const originalEntries = [...entries];
     setEntries(prevEntries => prevEntries.filter(entry => entry.id !== id));
     try {
@@ -177,7 +177,6 @@ export default function HomePage() {
       toast({
         title: "Entry Deleted",
         description: "Your journey entry has been removed.",
-        variant: "destructive",
       });
     } catch (error) {
       console.error("Failed to delete entry:", error);
@@ -212,8 +211,8 @@ export default function HomePage() {
       </header>
       <main className="flex-1 container mx-auto p-4 md:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1 space-y-8 sticky top-24 self-start">
-             <Accordion type="multiple" defaultValue={['add-entry']} className="w-full space-y-4">
+          <div className="lg:col-span-1 space-y-8">
+             <Accordion type="multiple" defaultValue={['add-entry', 'set-goals']} className="w-full space-y-4">
                 <AccordionItem value="add-entry" className="border-none">
                     <Card className="shadow-md">
                         <AccordionTrigger className="p-6 hover:no-underline">
