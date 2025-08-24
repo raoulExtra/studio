@@ -149,13 +149,13 @@ export default function HomePage() {
   const onSubmit: SubmitHandler<JourneyFormValues> = async (data) => {
     setIsSubmitting(true);
     try {
-      await addJourneyEntry(data.title, data.content, data.category, data.mood, data.entryDate);
+      const newEntry = await addJourneyEntry(data.title, data.content, data.category, data.mood, data.entryDate);
+      setEntries(prevEntries => [newEntry, ...prevEntries]);
       toast({
         title: "Entry Added!",
         description: "Your new journey entry has been saved.",
       });
       reset(defaultFormValues);
-      fetchEntries();
     } catch (error) {
       console.error("Failed to save entry:", error);
       toast({
@@ -170,6 +170,7 @@ export default function HomePage() {
 
   const handleDelete = async (id: number) => {
     // Optimistic update
+    const originalEntries = [...entries];
     setEntries(prevEntries => prevEntries.filter(entry => entry.id !== id));
     try {
       await deleteJourneyEntry(id);
@@ -180,12 +181,12 @@ export default function HomePage() {
       });
     } catch (error) {
       console.error("Failed to delete entry:", error);
-       toast({
+      toast({
         title: "Deletion Failed",
         description: "Could not remove the entry. Please try again.",
         variant: "destructive",
       });
-      fetchEntries(); // Refetch to get back to a consistent state
+      setEntries(originalEntries);
     }
   };
 
@@ -315,12 +316,10 @@ export default function HomePage() {
                                  />
                                 {errors.entryDate && <p className="mt-1 text-sm text-destructive">{errors.entryDate.message}</p>}
                                </div>
-                              <div className="flex items-center gap-2">
-                                <Button type="submit" className="flex-1" disabled={isSubmitting}>
+                                <Button type="submit" className="w-full" disabled={isSubmitting}>
                                     {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                     Save Entry
                                 </Button>
-                              </div>
                             </form>
                         </AccordionContent>
                     </Card>
@@ -379,5 +378,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-    
