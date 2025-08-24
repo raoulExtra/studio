@@ -166,6 +166,94 @@ async function initializeDb(): Promise<Database> {
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     );
   `);
+    
+  // Seed link_en table if empty
+  const linkCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM link_en');
+  if (linkCountResult && linkCountResult.count === 0) {
+      const terms = [
+        'database', 'table', 'column', 'row', 'field', 'record', 'entry', 'index', 'key', 
+        'primary key', 'foreign key', 'query', 'SQL', 'schema', 'view', 'trigger', 'procedure', 
+        'function', 'normalization', 'denormalization', 'transaction', 'ACID', 'commit', 
+        'rollback', 'join', 'select', 'insert', 'update', 'delete', 'data', 'information', 
+        'metadata', 'cardinality', 'relationship', 'entity', 'attribute', 'constraint', 
+        'null', 'unique', 'default', 'datatype', 'varchar', 'integer', 'boolean', 'date', 'blob'
+      ];
+      
+      const relationships: { [key: string]: string[] } = {
+          'database': ['table', 'schema', 'view', 'trigger', 'procedure', 'function', 'transaction', 'data'],
+          'table': ['column', 'row', 'index', 'key', 'constraint'],
+          'row': ['record', 'entry', 'field'],
+          'column': ['field', 'attribute', 'datatype'],
+          'key': ['primary key', 'foreign key', 'unique'],
+          'query': ['select', 'insert', 'update', 'delete', 'join', 'SQL'],
+          'SQL': ['query', 'DML', 'DDL', 'DCL'],
+          'transaction': ['ACID', 'commit', 'rollback'],
+          'entity': ['table', 'attribute', 'relationship'],
+          'attribute': ['column', 'datatype'],
+          'datatype': ['varchar', 'integer', 'boolean', 'date', 'blob'],
+          'data': ['information', 'metadata'],
+          'constraint': ['primary key', 'foreign key', 'unique', 'null', 'default', 'check']
+      };
+
+      const linksToInsert: { src: string; target: string; degree: number; distance: number }[] = [];
+
+      // Create direct relationships
+      for (const src of Object.keys(relationships)) {
+          if (terms.includes(src)) {
+              for (const target of relationships[src]) {
+                  if (terms.includes(target)) {
+                      linksToInsert.push({
+                          src,
+                          target,
+                          degree: Math.floor(Math.random() * 360),
+                          distance: Math.floor(Math.random() * 100) + 50
+                      });
+                  }
+              }
+          }
+      }
+      
+      // Create some reverse relationships for reciprocity
+      for (let i = 0; i < 20; i++) {
+          const randomLink = linksToInsert[Math.floor(Math.random() * linksToInsert.length)];
+          if (randomLink) {
+             linksToInsert.push({
+                src: randomLink.target,
+                target: randomLink.src,
+                degree: (randomLink.degree + 180) % 360,
+                distance: randomLink.distance
+             });
+          }
+      }
+
+      // Create random links between any terms to ensure we have enough entries
+      while(linksToInsert.length < 100) {
+          const src = terms[Math.floor(Math.random() * terms.length)];
+          const target = terms[Math.floor(Math.random() * terms.length)];
+          if (src !== target) {
+              const exists = linksToInsert.some(l => l.src === src && l.target === target);
+              if (!exists) {
+                  linksToInsert.push({
+                      src,
+                      target,
+                      degree: Math.floor(Math.random() * 360),
+                      distance: Math.floor(Math.random() * 200) + 20
+                  });
+              }
+          }
+      }
+
+      for (const link of linksToInsert) {
+          await newDbInstance.run(
+              'INSERT INTO link_en (src, target, degree_direction, distance) VALUES (?, ?, ?, ?)',
+              link.src,
+              link.target,
+              link.degree,
+              link.distance
+          );
+      }
+  }
+
 
   db = newDbInstance;
   return db;
