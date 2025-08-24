@@ -21,6 +21,15 @@ export interface Goal {
     displayOrder: number;
 }
 
+export interface LinkEn {
+    id: number;
+    src: string;
+    target: string;
+    degree_direction: number;
+    distance: number;
+    createdAt: string; // ISO date string
+}
+
 
 // Zod schema for form validation
 export const journeyFormSchema = z.object({
@@ -36,4 +45,11 @@ export const journeyFormSchema = z.object({
 
 export type JourneyFormValues = z.infer<typeof journeyFormSchema>;
 
-    
+export const linkFormSchema = z.object({
+    src: z.string().min(1, "Source is required."),
+    target: z.string().min(1, "Target is required."),
+    degree_direction: z.number().min(0, "Degree must be positive.").max(360, "Degree cannot exceed 360."),
+    distance: z.number().min(0, "Distance must be a positive number."),
+});
+
+export type LinkFormValues = z.infer<typeof linkFormSchema>;

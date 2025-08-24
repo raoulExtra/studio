@@ -155,6 +155,18 @@ async function initializeDb(): Promise<Database> {
       }
   }
 
+  // Create link_en table
+  await newDbInstance.exec(`
+    CREATE TABLE IF NOT EXISTS link_en (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      src TEXT NOT NULL,
+      target TEXT NOT NULL,
+      degree_direction INTEGER NOT NULL,
+      distance REAL NOT NULL,
+      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+
   db = newDbInstance;
   return db;
 }

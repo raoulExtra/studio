@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil, Link } from "lucide-react";
 import { format } from 'date-fns';
 import { enGB } from 'date-fns/locale';
 
@@ -29,6 +29,7 @@ import { GoalManager } from "@/components/goals/goal-manager";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { EditJourneyEntryDialog } from "@/components/journey/edit-journey-entry-dialog";
+import { LinkManager } from "@/components/links/link-manager";
 
 
 const defaultFormValues: JourneyFormValues = {
@@ -325,6 +326,9 @@ export default function HomePage() {
                 </AccordionItem>
                 <AccordionItem value="set-goals" className="border-none">
                      <GoalManager />
+                </AccordionItem>
+                <AccordionItem value="manage-links" className="border-none">
+                     <LinkManager />
                 </AccordionItem>
              </Accordion>
           </div>
