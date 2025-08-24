@@ -13,18 +13,20 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Link, Plus, Trash2, CheckCircle } from "lucide-react";
+import { Loader2, Link, Plus, Trash2, CheckCircle, FileCode } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 import type { LinkEn } from "@/lib/types";
 import { linkFormSchema, type LinkFormValues } from "@/lib/types";
 import { addLink, getLinks, deleteLink } from "@/app/actions/link-actions";
+import { generateAndOpenHtml } from "@/app/actions/file-system-actions";
 
 export function LinkManager() {
   const [links, setLinks] = useState<LinkEn[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<LinkFormValues>({
@@ -83,6 +85,24 @@ export function LinkManager() {
       toast({ title: "Error", description: "Could not delete link.", variant: "destructive" });
     }
   };
+  
+  const handleGenerateHtml = async () => {
+    setIsGenerating(true);
+    try {
+      const result = await generateAndOpenHtml();
+      toast({
+        title: "HTML Generated",
+        description: "Opening the main HTML file in a new tab.",
+      });
+      window.open(result.path, "_blank");
+    } catch (error) {
+      console.error("Failed to generate HTML:", error);
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+      toast({ title: "Generation Failed", description: errorMessage, variant: "destructive" });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   return (
     <Card className="shadow-md">
@@ -119,10 +139,16 @@ export function LinkManager() {
               {errors.distance && <p className="mt-1 text-sm text-destructive">{errors.distance.message}</p>}
             </div>
           </div>
-          <Button type="submit" className="w-full md:w-auto" disabled={isSubmitting}>
-            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-            Add Link
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="submit" className="w-full md:w-auto" disabled={isSubmitting || isGenerating}>
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+              Add Link
+            </Button>
+            <Button type="button" variant="outline" className="w-full md:w-auto" onClick={handleGenerateHtml} disabled={isSubmitting || isGenerating}>
+              {isGenerating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileCode className="mr-2 h-4 w-4" />}
+              Open HTML
+            </Button>
+          </div>
         </form>
 
         <h3 className="text-lg font-semibold mb-4">Existing Links</h3>

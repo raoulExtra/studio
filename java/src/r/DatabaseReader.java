@@ -1,3 +1,4 @@
+
 package r;
 
 import java.sql.Connection;
@@ -11,57 +12,57 @@ import java.util.List;
 public class DatabaseReader {
 
     // Update with the correct path to your database file if needed
-    private static final String DB_URL = "jdbc:sqlite:snippets.db";
+    private static final String DB_URL = "jdbc:sqlite:journey.sqlite";
 
-    public static List<Snippet> getAllSnippets() {
-        List<Snippet> snippets = new ArrayList<>();
+    public static List<Link> getAllLinks() {
+        List<Link> links = new ArrayList<>();
         try (Connection conn = DriverManager.getConnection(DB_URL);
              Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT id, content FROM snippet")) {
+             ResultSet rs = stmt.executeQuery("SELECT id, src, target, degree_direction, distance FROM link_en")) {
 
             while (rs.next()) {
                 int id = rs.getInt("id");
-                String content = rs.getString("content");
-                snippets.add(new Snippet(id, content));
+                String src = rs.getString("src");
+                String target = rs.getString("target");
+                int degree = rs.getInt("degree_direction");
+                double distance = rs.getDouble("distance");
+                links.add(new Link(id, src, target, degree, distance));
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return snippets;
+        return links;
     }
 
-    // Simple class to represent a snippet
-    public static class Snippet {
+    public static class Link {
         private int id;
-        private String content;
+        private String src;
+        private String target;
+        private int degree;
+        private double distance;
 
-        public Snippet(int id, String content) {
+        public Link(int id, String src, String target, int degree, double distance) {
             this.id = id;
-            this.content = content;
+            this.src = src;
+            this.target = target;
+            this.degree = degree;
+            this.distance = distance;
         }
-
-        public int getId() {
-            return id;
-        }
-
-        public String getContent() {
-            return content;
-        }
-
+        
         @Override
         public String toString() {
-            return "Snippet [id=" + id + ", content=" + content + "]";
+            return String.format("Link [id=%d, src=%s, target=%s, degree=%d, distance=%.2f]", id, src, target, degree, distance);
         }
     }
 
     public static void main(String[] args) {
-        System.out.println("Reading snippets from database:");
-        List<Snippet> snippets = getAllSnippets();
-        if (snippets.isEmpty()) {
-            System.out.println("No snippets found.");
+        System.out.println("Reading links from database:");
+        List<Link> links = getAllLinks();
+        if (links.isEmpty()) {
+            System.out.println("No links found.");
         } else {
-            for (Snippet snippet : snippets) {
-                System.out.println(snippet);
+            for (Link link : links) {
+                System.out.println(link);
             }
         }
     }
