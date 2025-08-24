@@ -24,6 +24,9 @@ const goalFormSchema = z.object({
 
 type GoalFormValues = z.infer<typeof goalFormSchema>;
 
+const ALL_CATEGORIES: JourneyCategory[] = ['Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance'];
+
+
 export function GoalManager() {
   const [goals, setGoals] = useState<Record<JourneyCategory, Goal> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -116,35 +119,37 @@ export function GoalManager() {
       <AccordionContent className="px-6">
         <CardDescription className="mb-6 -mt-4">Set and track your personal growth goals here.</CardDescription>
         <Accordion type="single" collapsible className="w-full">
-          {(Object.keys(goals) as JourneyCategory[]).map((category) => (
-            goals[category] ? (
-            <AccordionItem value={category} key={category}>
-              <AccordionTrigger onClick={() => handleAccordionTriggerClick(goals[category].description)}>
-                <div className="flex items-center gap-2">
-                    {categoryIcons[category]}
-                    {category}
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                 <p className="text-muted-foreground text-sm mb-4">
-                    Current Goal: {goals[category].description}
-                </p>
-                <form onSubmit={handleSubmit((data) => onSubmit(category, data))} className="space-y-4">
-                  <Textarea
-                    {...register("description")}
-                    defaultValue={goals[category].description}
-                    rows={3}
-                  />
-                  {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
-                  <Button type="submit" size="sm" disabled={isSubmitting === category}>
-                    {isSubmitting === category ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    Save Goal
-                  </Button>
-                </form>
-              </AccordionContent>
-            </AccordionItem>
-            ) : null
-          ))}
+          {ALL_CATEGORIES.map((category) => {
+            const goal = goals[category];
+            const description = goal ? goal.description : "No goal set yet.";
+            return (
+                <AccordionItem value={category} key={category}>
+                <AccordionTrigger onClick={() => handleAccordionTriggerClick(goal ? goal.description : "")}>
+                    <div className="flex items-center gap-2">
+                        {categoryIcons[category]}
+                        {category}
+                    </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                    <p className="text-muted-foreground text-sm mb-4">
+                        Current Goal: {description}
+                    </p>
+                    <form onSubmit={handleSubmit((data) => onSubmit(category, data))} className="space-y-4">
+                    <Textarea
+                        {...register("description")}
+                        placeholder="Set your new goal..."
+                        rows={3}
+                    />
+                    {errors.description && <p className="text-sm text-destructive">{errors.description.message}</p>}
+                    <Button type="submit" size="sm" disabled={isSubmitting === category}>
+                        {isSubmitting === category ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Save Goal
+                    </Button>
+                    </form>
+                </AccordionContent>
+                </AccordionItem>
+            );
+          })}
         </Accordion>
       </AccordionContent>
     </Card>
