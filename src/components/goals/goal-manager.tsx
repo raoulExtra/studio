@@ -35,6 +35,7 @@ export function GoalManager() {
   });
 
   const fetchGoals = useCallback(async () => {
+    setIsLoading(true);
     try {
       const fetchedGoals = await getGoalsByCategory();
       setGoals(fetchedGoals);
@@ -93,6 +94,9 @@ export function GoalManager() {
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
             </CardContent>
         </Card>
     )
@@ -113,6 +117,7 @@ export function GoalManager() {
         <CardDescription className="mb-6 -mt-4">Set and track your personal growth goals here.</CardDescription>
         <Accordion type="single" collapsible className="w-full">
           {(Object.keys(goals) as JourneyCategory[]).map((category) => (
+            goals[category] ? (
             <AccordionItem value={category} key={category}>
               <AccordionTrigger onClick={() => handleAccordionTriggerClick(goals[category].description)}>
                 <div className="flex items-center gap-2">
@@ -138,9 +143,11 @@ export function GoalManager() {
                 </form>
               </AccordionContent>
             </AccordionItem>
+            ) : null
           ))}
         </Accordion>
       </AccordionContent>
     </Card>
   );
 }
+
