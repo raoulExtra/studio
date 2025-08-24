@@ -33,7 +33,7 @@ async function initializeDb(): Promise<Database> {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       content TEXT NOT NULL,
-      category TEXT NOT NULL CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships')),
+      category TEXT NOT NULL CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
       mood TEXT NOT NULL CHECK(mood IN ('Happy', 'Content', 'Neutral', 'Challenged', 'Sad')),
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     );
@@ -62,7 +62,7 @@ async function initializeDb(): Promise<Database> {
   await newDbInstance.exec(`
     CREATE TABLE IF NOT EXISTS goals (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      category TEXT NOT NULL UNIQUE CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships')),
+      category TEXT NOT NULL UNIQUE CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
       description TEXT NOT NULL
     );
   `);
@@ -75,7 +75,8 @@ async function initializeDb(): Promise<Database> {
           { category: 'Health', description: 'Exercise 3 times a week and drink 8 glasses of water daily.' },
           { category: 'Learning', description: 'Dedicate 30 minutes each day to reading a book or taking an online course.' },
           { category: 'Personal', description: 'Practice mindfulness or meditation for 10 minutes every morning.' },
-          { category: 'Relationships', description: 'Schedule quality time with a loved one each week.' }
+          { category: 'Relationships', description: 'Schedule quality time with a loved one each week.' },
+          { category: 'Finance', description: 'Create and stick to a monthly budget.' }
       ];
       for (const goal of defaultGoals) {
           await newDbInstance.run('INSERT INTO goals (category, description) VALUES (?, ?)', goal.category, goal.description);

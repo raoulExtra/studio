@@ -1,5 +1,5 @@
 
-export type JourneyCategory = 'Work' | 'Health' | 'Learning' | 'Personal' | 'Relationships';
+export type JourneyCategory = 'Work' | 'Health' | 'Learning' | 'Personal' | 'Relationships' | 'Finance';
 export type JourneyMood = 'Happy' | 'Content' | 'Neutral' | 'Challenged' | 'Sad';
 
 export interface JourneyEntry {

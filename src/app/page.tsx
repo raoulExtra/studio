@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark } from "lucide-react";
 import { format } from 'date-fns';
 
 import type { JourneyEntry, JourneyCategory, JourneyMood } from "@/lib/types";
@@ -27,7 +27,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 const journeyFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters.").max(100),
   content: z.string().min(10, "Content must be at least 10 characters.").max(5000),
-  category: z.enum(['Work', 'Health', 'Learning', 'Personal', 'Relationships']),
+  category: z.enum(['Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance']),
   mood: z.enum(['Happy', 'Content', 'Neutral', 'Challenged', 'Sad']),
 });
 
@@ -39,6 +39,7 @@ export const categoryIcons: Record<JourneyCategory, React.ReactNode> = {
   Learning: <BookOpen className="h-4 w-4" />,
   Personal: <Smile className="h-4 w-4" />,
   Relationships: <Heart className="h-4 w-4" />,
+  Finance: <Landmark className="h-4 w-4" />,
 };
 
 const moodIcons: Record<JourneyMood, React.ReactNode> = {
@@ -227,6 +228,7 @@ export default function HomePage() {
                                             <SelectItem value="Learning">Learning</SelectItem>
                                             <SelectItem value="Personal">Personal</SelectItem>
                                             <SelectItem value="Relationships">Relationships</SelectItem>
+                                            <SelectItem value="Finance">Finance</SelectItem>
                                           </SelectContent>
                                         </Select>
                                       )}
