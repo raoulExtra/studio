@@ -21,6 +21,7 @@ import { addJourneyEntry, getJourneyEntries, deleteJourneyEntry } from "@/app/ac
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AppHeader } from "@/components/layout/app-header";
+import { GoalManager } from "@/components/goals/goal-manager";
 
 const journeyFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters.").max(100),
@@ -31,7 +32,7 @@ const journeyFormSchema = z.object({
 
 type JourneyFormValues = z.infer<typeof journeyFormSchema>;
 
-const categoryIcons: Record<JourneyCategory, React.ReactNode> = {
+export const categoryIcons: Record<JourneyCategory, React.ReactNode> = {
   Work: <Sparkles className="h-4 w-4" />,
   Health: <Heart className="h-4 w-4" />,
   Learning: <BookOpen className="h-4 w-4" />,
@@ -186,7 +187,7 @@ export default function HomePage() {
       </header>
       <main className="flex-1 container mx-auto p-4 md:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 space-y-8">
              <Card className="shadow-md sticky top-24">
               <CardHeader>
                 <CardTitle className="text-2xl font-semibold text-primary flex items-center">
@@ -257,6 +258,7 @@ export default function HomePage() {
                 </form>
               </CardContent>
             </Card>
+            <GoalManager />
           </div>
           <div className="lg:col-span-2">
             <h2 className="text-3xl font-bold text-foreground mb-6">My Journal</h2>

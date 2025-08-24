@@ -10,3 +10,9 @@ export interface JourneyEntry {
   mood: JourneyMood;
   createdAt: string; // ISO date string
 }
+
+export interface Goal {
+    id: number;
+    category: JourneyCategory;
+    description: string;
+}

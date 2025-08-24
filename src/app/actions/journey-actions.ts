@@ -2,7 +2,7 @@
 'use server';
 
 import { getDb } from '@/lib/sqlite';
-import type { JourneyEntry, JourneyCategory, JourneyMood } from '@/lib/types';
+import type { JourneyEntry, JourneyCategory, JourneyMood, Goal } from '@/lib/types';
 
 /**
  * Adds a new journey entry to the database.
@@ -59,6 +59,41 @@ export async function deleteJourneyEntry(id: number): Promise<{ success: boolean
   const result = await db.run('DELETE FROM journey_entries WHERE id = ?', id);
   if (result.changes === 0) {
       console.warn(`Attempted to delete non-existent journey entry with id: ${id}`);
+  }
+  return { success: result.changes > 0 };
+}
+
+
+/**
+ * Retrieves all goals from the database, returned as a dictionary mapping category to goal.
+ * @returns A promise that resolves to a dictionary of goals.
+ */
+export async function getGoalsByCategory(): Promise<Record<JourneyCategory, Goal>> {
+  const db = await getDb();
+  const goals = await db.all<Goal[]>('SELECT id, category, description FROM goals');
+  
+  const goalsByCategory = {} as Record<JourneyCategory, Goal>;
+  for (const goal of goals) {
+    goalsByCategory[goal.category] = goal;
+  }
+  return goalsByCategory;
+}
+
+/**
+ * Updates a goal for a specific category.
+ * @param category The category of the goal to update.
+ * @param description The new description for the goal.
+ * @returns A promise resolving to an object indicating success.
+ */
+export async function updateGoal(category: JourneyCategory, description: string): Promise<{ success: boolean }> {
+  const db = await getDb();
+  const result = await db.run(
+    'UPDATE goals SET description = ? WHERE category = ?',
+    description,
+    category
+  );
+  if (result.changes === 0) {
+      throw new Error(`Failed to update goal for category: ${category}. Category not found.`);
   }
   return { success: result.changes > 0 };
 }
