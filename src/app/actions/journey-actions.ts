@@ -32,6 +32,35 @@ export async function addJourneyEntry(
 }
 
 /**
+ * Updates an existing journey entry in the database.
+ * @returns An object indicating success.
+ */
+export async function updateJourneyEntry(
+    id: number,
+    title: string, 
+    content: string, 
+    category: JourneyCategory, 
+    mood: JourneyMood,
+    entryDate: Date
+): Promise<{ success: boolean }> {
+  const db = await getDb();
+  const result = await db.run(
+    'UPDATE journey_entries SET title = ?, content = ?, category = ?, mood = ?, entryDate = ? WHERE id = ?',
+    title,
+    content,
+    category,
+    mood,
+    entryDate.toISOString(),
+    id
+  );
+   if (result.changes === 0) {
+      throw new Error(`Failed to update journey entry with id: ${id}. Entry not found.`);
+  }
+  return { success: result.changes > 0 };
+}
+
+
+/**
  * Retrieves all journey entries from the database, ordered by most recent first.
  * @returns A promise that resolves to an array of journey entries.
  */
