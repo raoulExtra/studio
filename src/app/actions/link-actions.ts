@@ -6,8 +6,25 @@ import type { LinkEn } from '@/lib/types';
 import { seedLinksFlow } from '@/ai/flows/seed-links-flow';
 import { normalizeTerm } from '@/lib/utils';
 
+
+// Defines a conceptual hierarchy for database terms. Lower number = higher level.
+const TERM_HIERARCHY: Map<string, number> = new Map([
+    // Level 1: The Database itself
+    ['database', 1],
+    // Level 2: Major components and concepts
+    ['schema', 2], ['table', 2], ['view', 2], ['query', 2], ['SQL', 2], ['transaction', 2], ['data', 2], ['entity', 2],
+    // Level 3: Table components and query languages
+    ['column', 3], ['row', 3], ['index', 3], ['key', 3], ['constraint', 3], ['trigger', 3], ['procedure', 3], ['function', 3], ['DML', 3], ['DDL', 3], ['DCL', 3], ['relationship', 3],
+    // Level 4: Specific details and operations
+    ['field', 4], ['record', 4], ['entry', 4], ['primary key', 4], ['foreign key', 4], ['datatype', 4], ['select', 4], ['insert', 4], ['update', 4], ['delete', 4], ['join', 4], ['ACID', 4], ['commit', 4], ['rollback', 4], ['attribute', 4],
+    // Level 5: Lowest level details
+    ['metadata', 5], ['cardinality', 5], ['normalization', 5], ['denormalization', 5], ['null', 5], ['unique', 5], ['default', 5], ['varchar', 5], ['integer', 5], ['boolean', 5], ['date', 5], ['blob', 5],
+]);
+const UNKNOWN_LEVEL = 99; // For terms not in the hierarchy
+
 /**
  * Adds a new link to the database after normalizing src and target terms.
+ * Enforces hierarchy: higher-level terms should be the source.
  * @returns The newly created link.
  */
 export async function addLink(
@@ -17,8 +34,16 @@ export async function addLink(
     distance: number
 ): Promise<LinkEn> {
   const db = await getDb();
-  const normalizedSrc = normalizeTerm(src);
-  const normalizedTarget = normalizeTerm(target);
+  let normalizedSrc = normalizeTerm(src);
+  let normalizedTarget = normalizeTerm(target);
+
+  const srcLevel = TERM_HIERARCHY.get(normalizedSrc) ?? UNKNOWN_LEVEL;
+  const targetLevel = TERM_HIERARCHY.get(normalizedTarget) ?? UNKNOWN_LEVEL;
+
+  // If target is higher level than source, swap them
+  if (targetLevel < srcLevel) {
+      [normalizedSrc, normalizedTarget] = [normalizedTarget, normalizedSrc];
+  }
 
   const result = await db.run(
     'INSERT INTO link_en (src, target, degree_direction, distance) VALUES (?, ?, ?, ?)',
