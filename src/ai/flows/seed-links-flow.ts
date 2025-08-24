@@ -26,7 +26,7 @@ const prompt = ai.definePrompt({
     - The 'src' field should be the higher-level concept.
     - The 'target' field should be the lower-level or component concept.
     - The 'degree_direction' must be a random integer between 0 and 359.
-    - The 'distance' must be a random integer between 50 and 200.
+    - The 'distance' should represent the semantic distance between the source and target terms. Use a smaller distance (e.g., around 50) for very closely related concepts (like 'table' to 'column') and a larger distance (e.g., up to 200) for more distantly related concepts.
 
     If '{{{seedTerm}}}' is the higher-level concept, it should be the 'src'.
     If '{{{seedTerm}}}' is the lower-level concept, the generated term should be the 'src' and '{{{seedTerm}}}' should be the 'target'.
