@@ -15,13 +15,21 @@ const prompt = ai.definePrompt({
   input: { schema: SeedLinksInputSchema },
   output: { schema: SeedLinksOutputSchema },
   prompt: `
-    You are a knowledge graph specialist. Your task is to generate a list of semantically related terms and concepts based on a given seed term.
-    For the seed term '{{{seedTerm}}}', generate up to 10 related terms.
-    For each generated term, create a link object.
-    - The 'src' field must be the original seed term '{{{seedTerm}}}'.
-    - The 'target' field must be the newly generated related term.
+    You are a knowledge graph specialist with a deep understanding of semantics and hierarchical relationships.
+    Your task is to generate a list of semantically related terms and concepts based on a given seed term.
+
+    For each generated term, consider if it's a component of, an example of, or a more specific concept than the seed term.
+    For example, a 'word' is a component of 'vocabulary', so a link should be from 'vocabulary' (source) to 'word' (target).
+
+    For the given seed term '{{{seedTerm}}}', generate up to 10 related terms.
+    For each generated term, create a link object with the following rules:
+    - The 'src' field should be the higher-level concept.
+    - The 'target' field should be the lower-level or component concept.
     - The 'degree_direction' must be a random integer between 0 and 359.
     - The 'distance' must be a random integer between 50 and 200.
+
+    If '{{{seedTerm}}}' is the higher-level concept, it should be the 'src'.
+    If '{{{seedTerm}}}' is the lower-level concept, the generated term should be the 'src' and '{{{seedTerm}}}' should be the 'target'.
     
     Return the result as a JSON object conforming to the output schema.
   `,
