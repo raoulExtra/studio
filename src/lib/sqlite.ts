@@ -156,9 +156,6 @@ async function initializeDb(): Promise<Database> {
       }
   }
 
-  // Drop the link_en table to force re-seeding with correct normalization
-  await newDbInstance.exec(`DROP TABLE IF EXISTS link_en;`);
-
   // Create link_en table
   await newDbInstance.exec(`
     CREATE TABLE IF NOT EXISTS link_en (
