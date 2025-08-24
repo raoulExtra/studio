@@ -328,27 +328,37 @@ export default function HomePage() {
              </Accordion>
           </div>
           <div className="lg:col-span-2">
-            <h2 className="text-3xl font-bold text-foreground mb-6">My Journal</h2>
-             {isLoading ? (
-               <div className="grid grid-cols-1 gap-6">
-                  <Skeleton className="h-48 w-full" />
-                  <Skeleton className="h-48 w-full" />
-               </div>
-             ) : entries.length > 0 ? (
-               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                 {entries.map(entry => (
-                   <JourneyEntryCard key={entry.id} entry={entry} onDelete={handleDelete} onEditRequest={handleEditRequest} />
-                 ))}
-               </div>
-             ) : (
-                <div className="text-center py-16 px-6 border-2 border-dashed rounded-lg">
-                    <Brain className="mx-auto h-12 w-12 text-muted-foreground" />
-                    <h3 className="mt-4 text-lg font-semibold text-foreground">Your Journal is Empty</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                        Use the form on the left to add your first reflection and start your growth journey.
-                    </p>
-                </div>
-             )}
+             <Accordion type="single" collapsible defaultValue="journal" className="w-full">
+                <AccordionItem value="journal" className="border-none">
+                    <Card className="shadow-md">
+                        <AccordionTrigger className="p-6 hover:no-underline">
+                             <h2 className="text-3xl font-bold text-foreground">My Journal</h2>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-6 pb-6">
+                             {isLoading ? (
+                               <div className="grid grid-cols-1 gap-6">
+                                  <Skeleton className="h-48 w-full" />
+                                  <Skeleton className="h-48 w-full" />
+                               </div>
+                             ) : entries.length > 0 ? (
+                               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                 {entries.map(entry => (
+                                   <JourneyEntryCard key={entry.id} entry={entry} onDelete={handleDelete} onEditRequest={handleEditRequest} />
+                                 ))}
+                               </div>
+                             ) : (
+                                <div className="text-center py-16 px-6 border-2 border-dashed rounded-lg">
+                                    <Brain className="mx-auto h-12 w-12 text-muted-foreground" />
+                                    <h3 className="mt-4 text-lg font-semibold text-foreground">Your Journal is Empty</h3>
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        Use the form on the left to add your first reflection and start your growth journey.
+                                    </p>
+                                </div>
+                             )}
+                        </AccordionContent>
+                    </Card>
+                </AccordionItem>
+             </Accordion>
           </div>
         </div>
         {editingEntry && (
@@ -366,5 +376,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-    
