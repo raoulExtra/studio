@@ -79,13 +79,13 @@ export function LinkManager() {
   };
 
   const handleDelete = async (id: number) => {
+    const originalLinks = [...links];
+    setLinks(prevLinks => prevLinks.filter(link => link.id !== id));
     try {
       await deleteLink(id);
-      toast({ title: "Link Deleted", variant: "destructive" });
-      fetchLinks();
     } catch (error) {
       console.error("Failed to delete link:", error);
-      toast({ title: "Error", description: "Could not delete link.", variant: "destructive" });
+      setLinks(originalLinks);
     }
   };
   
@@ -246,25 +246,9 @@ export function LinkManager() {
                       <TableCell className="text-right">{link.degree_direction}°</TableCell>
                       <TableCell className="text-right">{link.distance}</TableCell>
                       <TableCell>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                             <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
-                                <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Delete Link?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                This will permanently delete the link from {link.src} to {link.target}.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete(link.id)}>Delete</AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(link.id)}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))
