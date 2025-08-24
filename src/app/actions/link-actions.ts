@@ -4,9 +4,10 @@
 import { getDb } from '@/lib/sqlite';
 import type { LinkEn } from '@/lib/types';
 import { seedLinksFlow } from '@/ai/flows/seed-links-flow';
+import { normalizeTerm } from '@/lib/utils';
 
 /**
- * Adds a new link to the database.
+ * Adds a new link to the database after normalizing src and target terms.
  * @returns The newly created link.
  */
 export async function addLink(
@@ -16,10 +17,13 @@ export async function addLink(
     distance: number
 ): Promise<LinkEn> {
   const db = await getDb();
+  const normalizedSrc = normalizeTerm(src);
+  const normalizedTarget = normalizeTerm(target);
+
   const result = await db.run(
     'INSERT INTO link_en (src, target, degree_direction, distance) VALUES (?, ?, ?, ?)',
-    src,
-    target,
+    normalizedSrc,
+    normalizedTarget,
     degree_direction,
     distance
   );
@@ -77,17 +81,17 @@ export async function deleteLink(id: number): Promise<{ success: boolean }> {
 
 /**
  * Seeds the link_en table with AI-generated links for a given term.
- * Only adds links that do not already exist.
+ * Only adds links that do not already exist. Normalizes terms before insertion.
  * @param seedTerm The term to generate links for.
  * @returns An object with the count of new links added.
  */
 export async function seedLinksWithAI(seedTerm: string): Promise<{ added: number }> {
-    if (!seedTerm.trim()) {
+    const normalizedSeedTerm = normalizeTerm(seedTerm);
+    if (!normalizedSeedTerm.trim()) {
         throw new Error("Seed term cannot be empty.");
     }
     
-    // 1. Call the AI flow to get potential links
-    const aiResult = await seedLinksFlow({ seedTerm });
+    const aiResult = await seedLinksFlow({ seedTerm: normalizedSeedTerm });
 
     if (!aiResult || !aiResult.links || aiResult.links.length === 0) {
         return { added: 0 };
@@ -96,19 +100,21 @@ export async function seedLinksWithAI(seedTerm: string): Promise<{ added: number
     const db = await getDb();
     let addedCount = 0;
 
-    // 2. Check each link for existence before inserting
     for (const link of aiResult.links) {
+        const normalizedSrc = normalizeTerm(link.src);
+        const normalizedTarget = normalizeTerm(link.target);
+
         const existingLink = await db.get(
             'SELECT id FROM link_en WHERE src = ? AND target = ?',
-            link.src,
-            link.target
+            normalizedSrc,
+            normalizedTarget
         );
 
         if (!existingLink) {
             await db.run(
                 'INSERT INTO link_en (src, target, degree_direction, distance) VALUES (?, ?, ?, ?)',
-                link.src,
-                link.target,
+                normalizedSrc,
+                normalizedTarget,
                 link.degree_direction,
                 link.distance
             );
@@ -117,4 +123,44 @@ export async function seedLinksWithAI(seedTerm: string): Promise<{ added: number
     }
 
     return { added: addedCount };
+}
+
+/**
+ * Normalizes all 'src' and 'target' entries in the link_en table.
+ * This is an idempotent operation.
+ * @returns An object with the count of updated rows.
+ */
+export async function normalizeAllLinks(): Promise<{ updated: number }> {
+    const db = await getDb();
+    const allLinks = await db.all<LinkEn[]>('SELECT id, src, target FROM link_en');
+    
+    let updatedCount = 0;
+
+    // Use a transaction for performance and data integrity
+    await db.run('BEGIN TRANSACTION');
+    try {
+        for (const link of allLinks) {
+            const normalizedSrc = normalizeTerm(link.src);
+            const normalizedTarget = normalizeTerm(link.target);
+
+            if (link.src !== normalizedSrc || link.target !== normalizedTarget) {
+                const result = await db.run(
+                    'UPDATE link_en SET src = ?, target = ? WHERE id = ?',
+                    normalizedSrc,
+                    normalizedTarget,
+                    link.id
+                );
+                if (result.changes) {
+                    updatedCount += result.changes;
+                }
+            }
+        }
+        await db.run('COMMIT');
+    } catch (error) {
+        await db.run('ROLLBACK');
+        console.error("Failed to normalize links:", error);
+        throw new Error("An error occurred during link normalization.");
+    }
+
+    return { updated: updatedCount };
 }

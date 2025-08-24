@@ -13,13 +13,13 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Link, Plus, Trash2, CheckCircle, FileCode, Sparkles } from "lucide-react";
+import { Loader2, Link, Plus, Trash2, CheckCircle, FileCode, Sparkles, IterationCcw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 import type { LinkEn } from "@/lib/types";
 import { linkFormSchema, type LinkFormValues } from "@/lib/types";
-import { addLink, getLinks, deleteLink, seedLinksWithAI } from "@/app/actions/link-actions";
+import { addLink, getLinks, deleteLink, seedLinksWithAI, normalizeAllLinks } from "@/app/actions/link-actions";
 import { generateAndOpenHtml } from "@/app/actions/file-system-actions";
 
 export function LinkManager() {
@@ -28,6 +28,7 @@ export function LinkManager() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isNormalizing, setIsNormalizing] = useState(false);
   const [seedTerm, setSeedTerm] = useState("");
   const { toast } = useToast();
 
@@ -130,6 +131,25 @@ export function LinkManager() {
     }
   };
 
+  const handleNormalize = async () => {
+    setIsNormalizing(true);
+    try {
+      const result = await normalizeAllLinks();
+      toast({
+        title: "Normalization Complete",
+        description: `${result.updated} entries were updated.`,
+      });
+      fetchLinks(); // Refresh the data to show changes
+    } catch (error) {
+      console.error("Failed to normalize data:", error);
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+      toast({ title: "Normalization Failed", description: errorMessage, variant: "destructive" });
+    } finally {
+      setIsNormalizing(false);
+    }
+  };
+
+
   return (
     <Card className="shadow-md">
       <AccordionTrigger className="p-6 hover:no-underline w-full">
@@ -178,18 +198,22 @@ export function LinkManager() {
         </form>
 
         <div className="space-y-4 pt-4 border-t">
-            <Label htmlFor="ai-seed">AI Seeding</Label>
+            <Label htmlFor="ai-seed">AI Seeding & Data Utilities</Label>
             <div className="flex flex-col sm:flex-row items-center gap-2">
                 <Input 
                     id="ai-seed" 
                     placeholder="Enter a seed term (e.g. 'SQL')" 
                     value={seedTerm}
                     onChange={(e) => setSeedTerm(e.target.value)}
-                    disabled={isSeeding}
+                    disabled={isSeeding || isNormalizing}
                 />
-                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={handleAiSeed} disabled={isSubmitting || isGenerating || isSeeding}>
+                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={handleAiSeed} disabled={isSubmitting || isGenerating || isSeeding || isNormalizing}>
                     {isSeeding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4 text-primary" />}
-                    AI Seed Links
+                    AI Seed
+                </Button>
+                <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={handleNormalize} disabled={isSubmitting || isGenerating || isSeeding || isNormalizing}>
+                    {isNormalizing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <IterationCcw className="mr-2 h-4 w-4" />}
+                    Normalize Data
                 </Button>
             </div>
         </div>
@@ -259,3 +283,5 @@ export function LinkManager() {
     </Card>
   );
 }
+
+    
