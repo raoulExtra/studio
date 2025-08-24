@@ -8,6 +8,7 @@ export interface JourneyEntry {
   content: string;
   category: JourneyCategory;
   mood: JourneyMood;
+  entryDate: string; // ISO date string
   createdAt: string; // ISO date string
 }
 

@@ -12,9 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon } from "lucide-react";
 import { format } from 'date-fns';
+import { enGB } from 'date-fns/locale';
+
 
 import type { JourneyEntry, JourneyCategory, JourneyMood } from "@/lib/types";
 import { addJourneyEntry, getJourneyEntries, deleteJourneyEntry } from "@/app/actions/journey-actions";
@@ -23,12 +27,16 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { AppHeader } from "@/components/layout/app-header";
 import { GoalManager } from "@/components/goals/goal-manager";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { cn } from "@/lib/utils";
 
 const journeyFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters.").max(100),
   content: z.string().min(10, "Content must be at least 10 characters.").max(5000),
   category: z.enum(['Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance']),
   mood: z.enum(['Happy', 'Content', 'Neutral', 'Challenged', 'Sad']),
+  entryDate: z.date({
+    required_error: "A date for the entry is required.",
+  }),
 });
 
 type JourneyFormValues = z.infer<typeof journeyFormSchema>;
@@ -94,7 +102,7 @@ function JourneyEntryCard({ entry, onDelete }: { entry: JourneyEntry, onDelete: 
       </CardContent>
       <CardFooter>
         <p className="text-xs text-muted-foreground">
-          {format(new Date(entry.createdAt), "PPP, p")}
+          {format(new Date(entry.entryDate), "PPP")}
         </p>
       </CardFooter>
     </Card>
@@ -115,6 +123,7 @@ export default function HomePage() {
       content: "",
       category: "Personal",
       mood: "Neutral",
+      entryDate: new Date(),
     },
   });
   
@@ -141,7 +150,7 @@ export default function HomePage() {
   const onSubmit: SubmitHandler<JourneyFormValues> = async (data) => {
     setIsSubmitting(true);
     try {
-      await addJourneyEntry(data.title, data.content, data.category, data.mood);
+      await addJourneyEntry(data.title, data.content, data.category, data.mood, data.entryDate);
       toast({
         title: "Entry Added!",
         description: "Your new journey entry has been saved.",
@@ -213,7 +222,7 @@ export default function HomePage() {
                               </div>
                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                  <div>
-                                  <Label htmlFor="category">Category</Label>
+                                  <Label>Category</Label>
                                    <Controller
                                       name="category"
                                       control={control}
@@ -235,7 +244,7 @@ export default function HomePage() {
                                     />
                                  </div>
                                   <div>
-                                  <Label htmlFor="mood">Mood</Label>
+                                  <Label>Mood</Label>
                                    <Controller
                                       name="mood"
                                       control={control}
@@ -255,6 +264,39 @@ export default function HomePage() {
                                       )}
                                     />
                                  </div>
+                               </div>
+                               <div>
+                                <Label>Date</Label>
+                                <Controller
+                                  name="entryDate"
+                                  control={control}
+                                  render={({ field }) => (
+                                     <Popover>
+                                        <PopoverTrigger asChild>
+                                          <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                              "w-full justify-start text-left font-normal mt-1",
+                                              !field.value && "text-muted-foreground"
+                                            )}
+                                          >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {field.value ? format(field.value, 'PPP', { locale: enGB }) : <span>Pick a date</span>}
+                                          </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0">
+                                          <Calendar
+                                            mode="single"
+                                            selected={field.value}
+                                            onSelect={field.onChange}
+                                            initialFocus
+                                            locale={enGB}
+                                          />
+                                        </PopoverContent>
+                                      </Popover>
+                                  )}
+                                 />
+                                {errors.entryDate && <p className="mt-1 text-sm text-destructive">{errors.entryDate.message}</p>}
                                </div>
                               <Button type="submit" className="w-full" disabled={isSubmitting}>
                                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

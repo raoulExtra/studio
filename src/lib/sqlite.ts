@@ -35,26 +35,69 @@ async function initializeDb(): Promise<Database> {
       content TEXT NOT NULL,
       category TEXT NOT NULL CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
       mood TEXT NOT NULL CHECK(mood IN ('Happy', 'Content', 'Neutral', 'Challenged', 'Sad')),
+      entryDate DATETIME NOT NULL,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
     );
   `);
+
+  // Simple migration: Add entryDate column if it doesn't exist
+  try {
+    const columns = await newDbInstance.all(`PRAGMA table_info(journey_entries)`);
+    const hasEntryDate = columns.some(col => col.name === 'entryDate');
+
+    if (!hasEntryDate) {
+      console.log("Migrating 'journey_entries' table: Adding 'entryDate' column.");
+      // Add column allowing NULLs temporarily
+      await newDbInstance.exec('ALTER TABLE journey_entries ADD COLUMN entryDate DATETIME;');
+      // Backfill existing rows with the createdAt date, then set the column to NOT NULL
+      await newDbInstance.run('UPDATE journey_entries SET entryDate = createdAt WHERE entryDate IS NULL;');
+      // This is tricky with sqlite, have to recreate table to add NOT NULL.
+      // For simplicity, we'll just require it for new entries and allow old ones to be null
+      // A better approach for production would be a more robust migration script.
+      // We will now recreate the table to enforce the NOT NULL constraint.
+       await newDbInstance.exec(`
+        CREATE TABLE IF NOT EXISTS journey_entries_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          content TEXT NOT NULL,
+          category TEXT NOT NULL CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
+          mood TEXT NOT NULL CHECK(mood IN ('Happy', 'Content', 'Neutral', 'Challenged', 'Sad')),
+          entryDate DATETIME NOT NULL,
+          createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+      await newDbInstance.exec(`
+        INSERT INTO journey_entries_new (id, title, content, category, mood, entryDate, createdAt)
+        SELECT id, title, content, category, mood, createdAt, createdAt FROM journey_entries;
+      `);
+      await newDbInstance.exec('DROP TABLE journey_entries;');
+      await newDbInstance.exec('ALTER TABLE journey_entries_new RENAME TO journey_entries;');
+
+    }
+  } catch (e) {
+      console.error("Could not perform migration check for journey_entries:", e);
+  }
+  
   
   // Seed journey_entries if empty
   const entryCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM journey_entries');
   if (entryCountResult && entryCountResult.count === 0) {
+    const today = new Date().toISOString();
     await newDbInstance.run(
-        `INSERT INTO journey_entries (title, content, category, mood) VALUES (?, ?, ?, ?)`,
+        `INSERT INTO journey_entries (title, content, category, mood, entryDate) VALUES (?, ?, ?, ?, ?)`,
         'My First Step',
         'Today, I decided to start this journey tracker. It feels like a positive first step towards being more mindful about my personal growth. I want to focus on learning new skills this month.',
         'Learning',
-        'Happy'
+        'Happy',
+        today
     );
      await newDbInstance.run(
-        `INSERT INTO journey_entries (title, content, category, mood) VALUES (?, ?, ?, ?)`,
+        `INSERT INTO journey_entries (title, content, category, mood, entryDate) VALUES (?, ?, ?, ?, ?)`,
         'A Healthy Choice',
         'I went for a 30-minute walk today instead of watching TV. It was refreshing and cleared my head. Small choices like this make a big difference.',
         'Health',
-        'Content'
+        'Content',
+        today
     );
   }
 

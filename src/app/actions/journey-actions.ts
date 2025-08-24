@@ -12,15 +12,17 @@ export async function addJourneyEntry(
     title: string, 
     content: string, 
     category: JourneyCategory, 
-    mood: JourneyMood
+    mood: JourneyMood,
+    entryDate: Date
 ): Promise<{ id: number }> {
   const db = await getDb();
   const result = await db.run(
-    'INSERT INTO journey_entries (title, content, category, mood) VALUES (?, ?, ?, ?)',
+    'INSERT INTO journey_entries (title, content, category, mood, entryDate) VALUES (?, ?, ?, ?, ?)',
     title,
     content,
     category,
-    mood
+    mood,
+    entryDate.toISOString()
   );
 
   if (result.lastID === undefined) {
@@ -42,9 +44,10 @@ export async function getJourneyEntries(): Promise<JourneyEntry[]> {
       content,
       category,
       mood,
+      entryDate,
       createdAt
     FROM journey_entries
-    ORDER BY createdAt DESC
+    ORDER BY entryDate DESC, createdAt DESC
   `);
   return entries;
 }
