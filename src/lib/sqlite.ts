@@ -3,6 +3,7 @@
 import sqlite3 from 'sqlite3';
 import { open, type Database } from 'sqlite';
 import path from 'path';
+import { normalizeTerm } from './utils';
 
 // Path to the SQLite database file
 const DB_FILE = path.join(process.cwd(), 'journey.sqlite');
@@ -246,8 +247,8 @@ async function initializeDb(): Promise<Database> {
       for (const link of linksToInsert) {
           await newDbInstance.run(
               'INSERT INTO link_en (src, target, degree_direction, distance) VALUES (?, ?, ?, ?)',
-              link.src,
-              link.target,
+              normalizeTerm(link.src),
+              normalizeTerm(link.target),
               link.degree,
               link.distance
           );
