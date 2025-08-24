@@ -106,7 +106,7 @@ export async function deleteLink(id: number): Promise<{ success: boolean }> {
 
 /**
  * Seeds the link_en table with AI-generated links for a given term.
- * Only adds links that do not already exist. Normalizes terms before insertion.
+ * Only adds links that do not already exist. Normalizes and enforces hierarchy on terms before insertion.
  * @param seedTerm The term to generate links for.
  * @returns An object with the count of new links added.
  */
@@ -126,8 +126,16 @@ export async function seedLinksWithAI(seedTerm: string): Promise<{ added: number
     let addedCount = 0;
 
     for (const link of aiResult.links) {
-        const normalizedSrc = normalizeTerm(link.src);
-        const normalizedTarget = normalizeTerm(link.target);
+        let normalizedSrc = normalizeTerm(link.src);
+        let normalizedTarget = normalizeTerm(link.target);
+
+        const srcLevel = TERM_HIERARCHY.get(normalizedSrc) ?? UNKNOWN_LEVEL;
+        const targetLevel = TERM_HIERARCHY.get(normalizedTarget) ?? UNKNOWN_LEVEL;
+
+        // If target is higher level than source, swap them
+        if (targetLevel < srcLevel) {
+            [normalizedSrc, normalizedTarget] = [normalizedTarget, normalizedSrc];
+        }
 
         const existingLink = await db.get(
             'SELECT id FROM link_en WHERE src = ? AND target = ?',
