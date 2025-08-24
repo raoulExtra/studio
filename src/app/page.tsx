@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target } from "lucide-react";
 import { format } from 'date-fns';
 
 import type { JourneyEntry, JourneyCategory, JourneyMood } from "@/lib/types";
@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AppHeader } from "@/components/layout/app-header";
 import { GoalManager } from "@/components/goals/goal-manager";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const journeyFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters.").max(100),
@@ -187,78 +188,84 @@ export default function HomePage() {
       </header>
       <main className="flex-1 container mx-auto p-4 md:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-1 space-y-8">
-             <Card className="shadow-md sticky top-24">
-              <CardHeader>
-                <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-                  <PlusCircle className="mr-3 h-6 w-6" /> Add a New Entry
-                </CardTitle>
-                <CardDescription>What's on your mind today? Capture a moment in your journey.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                  <div>
-                    <Label htmlFor="title">Title</Label>
-                    <Input id="title" {...register("title")} placeholder="e.g., 'A Challenging Day'" className="mt-1" />
-                    {errors.title && <p className="mt-1 text-sm text-destructive">{errors.title.message}</p>}
-                  </div>
-                   <div>
-                    <Label htmlFor="content">Reflection</Label>
-                    <Textarea id="content" {...register("content")} placeholder="Reflect on your day, your thoughts, and your feelings..." className="mt-1" rows={5} />
-                    {errors.content && <p className="mt-1 text-sm text-destructive">{errors.content.message}</p>}
-                  </div>
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                     <div>
-                      <Label htmlFor="category">Category</Label>
-                       <Controller
-                          name="category"
-                          control={control}
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <SelectTrigger id="category" className="mt-1">
-                                <SelectValue placeholder="Select a category" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Work">Work</SelectItem>
-                                <SelectItem value="Health">Health</SelectItem>
-                                <SelectItem value="Learning">Learning</SelectItem>
-                                <SelectItem value="Personal">Personal</SelectItem>
-                                <SelectItem value="Relationships">Relationships</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                     </div>
-                      <div>
-                      <Label htmlFor="mood">Mood</Label>
-                       <Controller
-                          name="mood"
-                          control={control}
-                          render={({ field }) => (
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <SelectTrigger id="mood" className="mt-1">
-                                <SelectValue placeholder="Select your mood" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Happy">Happy</SelectItem>
-                                <SelectItem value="Content">Content</SelectItem>
-                                <SelectItem value="Neutral">Neutral</SelectItem>
-                                <SelectItem value="Challenged">Challenged</SelectItem>
-                                <SelectItem value="Sad">Sad</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          )}
-                        />
-                     </div>
-                   </div>
-                  <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    Save Entry
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-            <GoalManager />
+          <div className="lg:col-span-1 space-y-8 sticky top-24 self-start">
+             <Accordion type="multiple" defaultValue={['add-entry']} className="w-full space-y-4">
+                <AccordionItem value="add-entry" className="border-none">
+                    <Card className="shadow-md">
+                        <AccordionTrigger className="p-6 hover:no-underline">
+                             <CardTitle className="text-2xl font-semibold text-primary flex items-center">
+                                <PlusCircle className="mr-3 h-6 w-6" /> Add a New Entry
+                            </CardTitle>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-6">
+                            <CardDescription className="mb-6 -mt-4">What's on your mind today? Capture a moment in your journey.</CardDescription>
+                            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                              <div>
+                                <Label htmlFor="title">Title</Label>
+                                <Input id="title" {...register("title")} placeholder="e.g., 'A Challenging Day'" className="mt-1" />
+                                {errors.title && <p className="mt-1 text-sm text-destructive">{errors.title.message}</p>}
+                              </div>
+                               <div>
+                                <Label htmlFor="content">Reflection</Label>
+                                <Textarea id="content" {...register("content")} placeholder="Reflect on your day, your thoughts, and your feelings..." className="mt-1" rows={5} />
+                                {errors.content && <p className="mt-1 text-sm text-destructive">{errors.content.message}</p>}
+                              </div>
+                               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                 <div>
+                                  <Label htmlFor="category">Category</Label>
+                                   <Controller
+                                      name="category"
+                                      control={control}
+                                      render={({ field }) => (
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                          <SelectTrigger id="category" className="mt-1">
+                                            <SelectValue placeholder="Select a category" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="Work">Work</SelectItem>
+                                            <SelectItem value="Health">Health</SelectItem>
+                                            <SelectItem value="Learning">Learning</SelectItem>
+                                            <SelectItem value="Personal">Personal</SelectItem>
+                                            <SelectItem value="Relationships">Relationships</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      )}
+                                    />
+                                 </div>
+                                  <div>
+                                  <Label htmlFor="mood">Mood</Label>
+                                   <Controller
+                                      name="mood"
+                                      control={control}
+                                      render={({ field }) => (
+                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                          <SelectTrigger id="mood" className="mt-1">
+                                            <SelectValue placeholder="Select your mood" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="Happy">Happy</SelectItem>
+                                            <SelectItem value="Content">Content</SelectItem>
+                                            <SelectItem value="Neutral">Neutral</SelectItem>
+                                            <SelectItem value="Challenged">Challenged</SelectItem>
+                                            <SelectItem value="Sad">Sad</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      )}
+                                    />
+                                 </div>
+                               </div>
+                              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                Save Entry
+                              </Button>
+                            </form>
+                        </AccordionContent>
+                    </Card>
+                </AccordionItem>
+                <AccordionItem value="set-goals" className="border-none">
+                     <GoalManager />
+                </AccordionItem>
+             </Accordion>
           </div>
           <div className="lg:col-span-2">
             <h2 className="text-3xl font-bold text-foreground mb-6">My Journal</h2>

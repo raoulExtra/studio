@@ -79,8 +79,8 @@ export function GoalManager() {
   const handleAccordionTriggerClick = (description: string) => {
       setValue("description", description);
   };
-
-  if (isLoading || !goals) {
+  
+  if (isLoading) {
     return (
         <Card className="shadow-md">
             <CardHeader>
@@ -97,16 +97,20 @@ export function GoalManager() {
         </Card>
     )
   }
+  
+  if (!goals) {
+      return null;
+  }
 
   return (
     <Card className="shadow-md">
-      <CardHeader>
-        <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-          <Target className="mr-3 h-6 w-6" /> My Goals
-        </CardTitle>
-        <CardDescription>Set and track your personal growth goals here.</CardDescription>
-      </CardHeader>
-      <CardContent>
+       <AccordionTrigger className="p-6 hover:no-underline w-full">
+            <CardTitle className="text-2xl font-semibold text-primary flex items-center">
+              <Target className="mr-3 h-6 w-6" /> Goal Setting
+            </CardTitle>
+      </AccordionTrigger>
+      <AccordionContent className="px-6">
+        <CardDescription className="mb-6 -mt-4">Set and track your personal growth goals here.</CardDescription>
         <Accordion type="single" collapsible className="w-full">
           {(Object.keys(goals) as JourneyCategory[]).map((category) => (
             <AccordionItem value={category} key={category}>
@@ -136,7 +140,7 @@ export function GoalManager() {
             </AccordionItem>
           ))}
         </Accordion>
-      </CardContent>
+      </AccordionContent>
     </Card>
   );
 }
