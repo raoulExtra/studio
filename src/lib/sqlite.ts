@@ -58,28 +58,35 @@ async function initializeDb(): Promise<Database> {
     );
   }
 
-  // Create goals table
+  // Create goals table - updated for multiple goals
   await newDbInstance.exec(`
     CREATE TABLE IF NOT EXISTS goals (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      category TEXT NOT NULL UNIQUE CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
-      description TEXT NOT NULL
+      category TEXT NOT NULL CHECK(category IN ('Work', 'Health', 'Learning', 'Personal', 'Relationships', 'Finance')),
+      description TEXT NOT NULL,
+      displayOrder INTEGER NOT NULL
     );
   `);
+
+  // Drop old unique index if it exists
+  await newDbInstance.exec(`DROP INDEX IF EXISTS idx_goals_category;`);
+  // Create index on category for faster lookups
+  await newDbInstance.exec(`CREATE INDEX IF NOT EXISTS idx_goals_category_order ON goals (category, displayOrder);`);
 
   // Seed goals if empty
   const goalCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM goals');
   if (goalCountResult && goalCountResult.count === 0) {
       const defaultGoals = [
-          { category: 'Work', description: 'Improve communication skills in team meetings.' },
-          { category: 'Health', description: 'Exercise 3 times a week and drink 8 glasses of water daily.' },
-          { category: 'Learning', description: 'Dedicate 30 minutes each day to reading a book or taking an online course.' },
-          { category: 'Personal', description: 'Practice mindfulness or meditation for 10 minutes every morning.' },
-          { category: 'Relationships', description: 'Schedule quality time with a loved one each week.' },
-          { category: 'Finance', description: 'Create and stick to a monthly budget.' }
+          { category: 'Work', description: 'Improve communication skills in team meetings.', displayOrder: 0 },
+          { category: 'Health', description: 'Exercise 3 times a week.', displayOrder: 0 },
+          { category: 'Health', description: 'Drink 8 glasses of water daily.', displayOrder: 1 },
+          { category: 'Learning', description: 'Dedicate 30 minutes each day to reading.', displayOrder: 0 },
+          { category: 'Personal', description: 'Practice mindfulness for 10 minutes every morning.', displayOrder: 0 },
+          { category: 'Relationships', description: 'Schedule quality time with a loved one each week.', displayOrder: 0 },
+          { category: 'Finance', description: 'Create and stick to a monthly budget.', displayOrder: 0 }
       ];
       for (const goal of defaultGoals) {
-          await newDbInstance.run('INSERT INTO goals (category, description) VALUES (?, ?)', goal.category, goal.description);
+          await newDbInstance.run('INSERT INTO goals (category, description, displayOrder) VALUES (?, ?, ?)', goal.category, goal.description, goal.displayOrder);
       }
   }
 

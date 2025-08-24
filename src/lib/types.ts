@@ -15,4 +15,5 @@ export interface Goal {
     id: number;
     category: JourneyCategory;
     description: string;
+    displayOrder: number;
 }
