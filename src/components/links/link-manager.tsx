@@ -219,12 +219,14 @@ export function LinkManager() {
             </div>
         </div>
         
-        <div className="flex items-center justify-between mb-4 mt-8">
-            <h3 className="text-lg font-semibold">Existing Links</h3>
-            <Button variant="outline" size="sm" onClick={() => setShowGraph(!showGraph)}>
-                <BarChart className="mr-2 h-4 w-4" />
-                {showGraph ? 'Hide Graph' : 'Visualize Graph'}
-            </Button>
+        <div className="mt-8 mb-4">
+          <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">Existing Links</h3>
+              <Button variant="outline" size="sm" onClick={() => setShowGraph(!showGraph)}>
+                  <BarChart className="mr-2 h-4 w-4" />
+                  {showGraph ? 'Hide Graph' : 'Visualize Graph'}
+              </Button>
+          </div>
         </div>
 
         {showGraph ? (
@@ -281,4 +283,3 @@ export function LinkManager() {
     </Card>
   );
 }
-
