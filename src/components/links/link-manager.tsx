@@ -13,14 +13,14 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Link, Plus, Trash2, CheckCircle, FileCode, Sparkles, IterationCcw } from "lucide-react";
+import { Loader2, Link, Plus, Trash2, CheckCircle, FileCode, Sparkles, IterationCcw, BarChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 import type { LinkEn } from "@/lib/types";
 import { linkFormSchema, type LinkFormValues } from "@/lib/types";
 import { addLink, getLinks, deleteLink, seedLinksWithAI, normalizeAllLinks } from "@/app/actions/link-actions";
 import { generateAndOpenHtml } from "@/app/actions/file-system-actions";
+import { LinkGraph } from "./link-graph";
 
 export function LinkManager() {
   const [links, setLinks] = useState<LinkEn[]>([]);
@@ -30,6 +30,7 @@ export function LinkManager() {
   const [isSeeding, setIsSeeding] = useState(false);
   const [isNormalizing, setIsNormalizing] = useState(false);
   const [seedTerm, setSeedTerm] = useState("");
+  const [showGraph, setShowGraph] = useState(false);
   const { toast } = useToast();
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<LinkFormValues>({
@@ -217,53 +218,67 @@ export function LinkManager() {
                 </Button>
             </div>
         </div>
-
-        <h3 className="text-lg font-semibold mb-4 mt-8">Existing Links</h3>
-        <div className="border rounded-lg max-h-96 overflow-y-auto">
-          {isLoading ? (
-            <div className="p-4 space-y-2">
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-                <Skeleton className="h-8 w-full" />
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Source</TableHead>
-                  <TableHead>Target</TableHead>
-                  <TableHead className="text-right">Degree</TableHead>
-                  <TableHead className="text-right">Distance</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {links.length > 0 ? (
-                  links.map((link) => (
-                    <TableRow key={link.id}>
-                      <TableCell className="font-medium">{link.src}</TableCell>
-                      <TableCell>{link.target}</TableCell>
-                      <TableCell className="text-right">{link.degree_direction}°</TableCell>
-                      <TableCell className="text-right">{link.distance}</TableCell>
-                      <TableCell>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(link.id)}>
-                            <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center h-24">
-                      No links created yet.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          )}
+        
+        <div className="flex items-center justify-between mb-4 mt-8">
+            <h3 className="text-lg font-semibold">Existing Links</h3>
+            <Button variant="outline" size="sm" onClick={() => setShowGraph(!showGraph)}>
+                <BarChart className="mr-2 h-4 w-4" />
+                {showGraph ? 'Hide Graph' : 'Visualize Graph'}
+            </Button>
         </div>
+
+        {showGraph ? (
+            <div className="mb-8">
+                <LinkGraph links={links} />
+            </div>
+        ) : (
+            <div className="border rounded-lg max-h-96 overflow-y-auto">
+            {isLoading ? (
+                <div className="p-4 space-y-2">
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                    <Skeleton className="h-8 w-full" />
+                </div>
+            ) : (
+                <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Source</TableHead>
+                    <TableHead>Target</TableHead>
+                    <TableHead className="text-right">Degree</TableHead>
+                    <TableHead className="text-right">Distance</TableHead>
+                    <TableHead className="w-[50px]"></TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {links.length > 0 ? (
+                    links.map((link) => (
+                        <TableRow key={link.id}>
+                        <TableCell className="font-medium">{link.src}</TableCell>
+                        <TableCell>{link.target}</TableCell>
+                        <TableCell className="text-right">{link.degree_direction}°</TableCell>
+                        <TableCell className="text-right">{link.distance}</TableCell>
+                        <TableCell>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDelete(link.id)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </TableCell>
+                        </TableRow>
+                    ))
+                    ) : (
+                    <TableRow>
+                        <TableCell colSpan={5} className="text-center h-24">
+                        No links created yet.
+                        </TableCell>
+                    </TableRow>
+                    )}
+                </TableBody>
+                </Table>
+            )}
+            </div>
+        )}
       </AccordionContent>
     </Card>
   );
 }
+
