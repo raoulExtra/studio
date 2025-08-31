@@ -21,10 +21,10 @@ This file outlines the steps to create a secure environment for compiling and ex
     - [x] Create a standard interface, for example, `java/src/functions/Executable.java`.
     - [x] This interface will define a single method that all tool classes must implement, such as `public String execute(String[] args);`. This ensures that our executor knows how to run any compliant tool.
 
-- [ ] **Create a Test Function**:
-    - [ ] To prove the concept, create a simple test file: `java/src/functions/Add.java`.
-    - [ ] This `Add.java` class will implement the `Executable` interface.
-    - [ ] Its `execute` method will intelligently handle both numbers (for addition) and strings (for concatenation). This tests the full compile-and-run pipeline with the new OO approach.
+- [x] **Create a Test Function**:
+    - [x] To prove the concept, create a simple test file: `java/src/functions/Add.java`.
+    - [x] This `Add.java` class will implement the `Executable` interface.
+    - [x] Its `execute` method will intelligently handle both numbers (for addition) and strings (for concatenation). This tests the full compile-and-run pipeline with the new OO approach.
 
 - [ ] **Handle Security & Cleanup**:
     - [ ] Ensure that `className` is sanitized to prevent directory traversal or command injection attacks.
