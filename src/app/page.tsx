@@ -353,26 +353,26 @@ export default function HomePage() {
                             </form>
                         </AccordionContent>
                     </AccordionItem>
-                    <AccordionItem value="set-goals" className="border-b">
-                        <AccordionTrigger className="p-6 hover:no-underline w-full">
+                     <AccordionItem value="set-goals" className="border-b">
+                         <AccordionTrigger className="p-6 hover:no-underline w-full">
                             <div className="flex items-center text-lg font-semibold">
                               <Target className="mr-3 h-5 w-5 text-primary" /> Goal Setting
                             </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="px-6">
-                            <GoalManager />
-                        </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="manage-links" className="border-b">
+                         </AccordionTrigger>
+                         <AccordionContent className="px-6">
+                           <GoalManager />
+                         </AccordionContent>
+                     </AccordionItem>
+                     <AccordionItem value="manage-links" className="border-b">
                          <AccordionTrigger className="p-6 hover:no-underline w-full">
                             <div className="flex items-center text-lg font-semibold">
                               <Link className="mr-3 h-5 w-5 text-primary" /> Link Management
                             </div>
                          </AccordionTrigger>
                          <AccordionContent className="px-6">
-                            <LinkManager />
+                           <LinkManager />
                          </AccordionContent>
-                    </AccordionItem>
+                     </AccordionItem>
                      <AccordionItem value="manage-tools" className="border-b">
                          <AccordionTrigger className="p-6 hover:no-underline w-full">
                             <div className="flex items-center text-lg font-semibold">
@@ -382,7 +382,7 @@ export default function HomePage() {
                          <AccordionContent className="px-6">
                             <ToolManager />
                          </AccordionContent>
-                    </AccordionItem>
+                     </AccordionItem>
                      <AccordionItem value="test-java" className="border-none">
                         <AccordionTrigger className="p-6 hover:no-underline">
                              <div className="flex items-center text-lg font-semibold">

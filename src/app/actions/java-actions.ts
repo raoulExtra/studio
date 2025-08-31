@@ -68,7 +68,7 @@ export async function executeJavaFunction(className: string, args: string[]): Pr
 
         // Step 2: Run the compiled Java code.
         // This is a placeholder for a more advanced runner. We will implement this next.
-        const runCommand = `java -cp src ${className} ${args.map(arg => `"${arg.replace(/"/g, '\\"')}"`).join(' ')}`;
+        const runCommand = `java -cp src ${className} ${args.map(arg => `'${arg.replace(/'/g, "'\\''")}'`).join(' ')}`;
         const { stdout, stderr } = await execAsync(runCommand, { cwd: javaDir });
 
         if (stderr) {
