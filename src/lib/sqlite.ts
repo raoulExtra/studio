@@ -20,7 +20,20 @@ async function initializeDb(): Promise<Database> {
   if (db) {
     return db;
   }
+  
+  // EVERYTHING IS COMMENTED OUT TO PREVENT CRASHES.
+  // WE WILL RE-ENABLE THIS STEP-BY-STEP.
 
+  const newDbInstance = await open({
+    filename: DB_FILE,
+    driver: sqlite3.Database
+  });
+  
+  db = newDbInstance;
+  return db;
+
+
+  /*
   const newDbInstance = await open({
     filename: DB_FILE,
     driver: sqlite3.Database
@@ -295,6 +308,7 @@ async function initializeDb(): Promise<Database> {
 
   db = newDbInstance;
   return db;
+  */
 }
 
 /**

@@ -14,11 +14,11 @@ export default function HomePage() {
             <AppHeader />
             <Card>
               <CardHeader>
-                <CardTitle>Application Controls</CardTitle>
-                <CardDescription>The user interface controls will be placed here.</CardDescription>
+                <CardTitle>Application Stable</CardTitle>
+                <CardDescription>The UI is in a stable, minimal state. We can now re-introduce components step-by-step.</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">This area is ready for components.</p>
+                <p className="text-muted-foreground">The application has been simplified to resolve the startup error.</p>
               </CardContent>
             </Card>
           </div>

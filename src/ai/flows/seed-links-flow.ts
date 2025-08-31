@@ -9,7 +9,9 @@
 import { ai } from '@/ai/genkit';
 import { SeedLinksInputSchema, SeedLinksOutputSchema, type SeedLinksInput } from '@/lib/types';
 
+// FLOW IS CURRENTLY DISABLED TO PREVENT STARTUP ERRORS.
 
+/*
 const prompt = ai.definePrompt({
   name: 'seedLinksPrompt',
   input: { schema: SeedLinksInputSchema },
@@ -47,3 +49,8 @@ export const seedLinksFlow = ai.defineFlow(
     return output!;
   }
 );
+*/
+export const seedLinksFlow = async (input: SeedLinksInput): Promise<SeedLinksOutput> => {
+    console.log("seedLinksFlow is currently disabled.");
+    return { links: [] };
+}
