@@ -217,12 +217,11 @@ export function GoalManager() {
 
   if (isLoading) {
     return (
-        <div className="p-6">
-            <Skeleton className="h-8 w-1/2 mb-4" />
-            <div className="space-y-4">
-                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+        <AccordionTrigger className="p-6 hover:no-underline w-full" disabled>
+             <div className="flex items-center text-lg font-semibold">
+              <Target className="mr-3 h-5 w-5 text-primary" /> Goal Setting
             </div>
-        </div>
+        </AccordionTrigger>
     )
   }
   
@@ -262,5 +261,3 @@ export function GoalManager() {
     </>
   );
 }
-
-    
