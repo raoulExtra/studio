@@ -120,7 +120,6 @@ export default function HomePage() {
   const [entries, setEntries] = useState<JourneyEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isTesting, setIsTesting] = useState(false);
   const [editingEntry, setEditingEntry] = useState<JourneyEntry | null>(null);
   const { toast } = useToast();
 
@@ -205,33 +204,6 @@ export default function HomePage() {
       setEditingEntry(null);
       fetchEntries();
   };
-  
-  const handleTestExecution = async (className: string, args: string[]) => {
-      setIsTesting(true);
-      try {
-          const { stdout, stderr } = await executeJavaFunction(className, args);
-          if (stderr) {
-              toast({
-                  title: `Execution Error: ${className}`,
-                  description: <pre className="mt-2 w-full rounded-md bg-slate-950 p-4"><code className="text-white">{stderr}</code></pre>,
-                  variant: "destructive"
-              });
-          } else {
-              toast({
-                  title: "Execution Successful",
-                  description: `Output for ${className}(${args.join(', ')}):\n${stdout}`,
-              });
-          }
-      } catch (error: any) {
-          toast({
-              title: "Failed to run Java function",
-              description: error.message,
-              variant: "destructive"
-          });
-      } finally {
-          setIsTesting(false);
-      }
-  };
 
   return (
      <div className="flex flex-col min-h-screen bg-background text-foreground">
@@ -299,7 +271,7 @@ export default function HomePage() {
                                         <Select onValueChange={field.onChange} value={field.value}>
                                           <SelectTrigger id="mood" className="mt-1">
                                             <SelectValue placeholder="Select your mood" />
-                                          </SelectTrigger>
+                                          </Trigger>
                                           <SelectContent>
                                             <SelectItem value="Happy">Happy</SelectItem>
                                             <SelectItem value="Content">Content</SelectItem>
@@ -351,57 +323,6 @@ export default function HomePage() {
                                     Save Entry
                                 </Button>
                             </form>
-                        </AccordionContent>
-                    </AccordionItem>
-                     <AccordionItem value="set-goals" className="border-b">
-                         <AccordionTrigger className="p-6 hover:no-underline w-full">
-                            <div className="flex items-center text-lg font-semibold">
-                              <Target className="mr-3 h-5 w-5 text-primary" /> Goal Setting
-                            </div>
-                         </AccordionTrigger>
-                         <AccordionContent className="px-6">
-                           <GoalManager />
-                         </AccordionContent>
-                     </AccordionItem>
-                     <AccordionItem value="manage-links" className="border-b">
-                         <AccordionTrigger className="p-6 hover:no-underline w-full">
-                            <div className="flex items-center text-lg font-semibold">
-                              <Link className="mr-3 h-5 w-5 text-primary" /> Link Management
-                            </div>
-                         </AccordionTrigger>
-                         <AccordionContent className="px-6">
-                           <LinkManager />
-                         </AccordionContent>
-                     </AccordionItem>
-                     <AccordionItem value="manage-tools" className="border-b">
-                         <AccordionTrigger className="p-6 hover:no-underline w-full">
-                            <div className="flex items-center text-lg font-semibold">
-                              <Bot className="mr-3 h-5 w-5 text-primary" /> AI Tool Management
-                            </div>
-                         </AccordionTrigger>
-                         <AccordionContent className="px-6">
-                            <ToolManager />
-                         </AccordionContent>
-                     </AccordionItem>
-                     <AccordionItem value="test-java" className="border-none">
-                        <AccordionTrigger className="p-6 hover:no-underline">
-                             <div className="flex items-center text-lg font-semibold">
-                                <Beaker className="mr-3 h-5 w-5 text-primary" />
-                                Java Execution Tester
-                            </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="px-6 space-y-4">
-                            <p className="text-sm text-muted-foreground mb-2">
-                                Use these buttons to test the end-to-end Java execution pipeline.
-                            </p>
-                            <Button className="w-full" onClick={() => handleTestExecution('num.Add', ['1', '2'])} disabled={isTesting}>
-                                {isTesting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                Execute num.Add(1, 2)
-                            </Button>
-                             <Button className="w-full" variant="outline" onClick={() => handleTestExecution('str.Concat', ['Hello, ', 'World!'])} disabled={isTesting}>
-                                {isTesting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                Execute str.Concat("Hello, ", "World!")
-                            </Button>
                         </AccordionContent>
                     </AccordionItem>
                 </Accordion>
