@@ -4,10 +4,10 @@ This file outlines the steps to create a secure environment for compiling and ex
 
 ## Core Tasks
 
-- [ ] **Create an Executor Service**:
-    - [ ] Create a new server action (e.g., in `src/app/actions/java-actions.ts`).
-    - [ ] This action will be named `executeJavaFunction(className, args)`.
-    - [ ] It will use Node.js's `child_process` module (`exec` or `spawn`) to run shell commands from the `java` directory.
+- [x] **Create an Executor Service**:
+    - [x] Create a new server action (e.g., in `src/app/actions/java-actions.ts`).
+    - [x] This action will be named `executeJavaFunction(className, args)`.
+    - [x] It will use Node.js's `child_process` module (`exec` or `spawn`) to run shell commands from the `java` directory.
 
 - [ ] **Implement Compilation and Execution Logic**:
     - [ ] The action will receive a fully qualified `className` (e.g., `functions.Add`).
@@ -29,3 +29,7 @@ This file outlines the steps to create a secure environment for compiling and ex
 - [ ] **Handle Security & Cleanup**:
     - [ ] Ensure that `className` is sanitized to prevent directory traversal or command injection attacks.
     - [ ] Consider deleting the `.class` file after execution to keep the directory clean.
+
+- [ ] **Create a Test UI**:
+    - [ ] Add a simple button to the main page that calls the `executeJavaFunction` action with test data (e.g., `executeJavaFunction('functions.Add', ['5', '10'])`).
+    - [ ] Display the result or any errors in a toast or alert. This will allow us to verify the entire end-to-end execution flow.
