@@ -35,7 +35,7 @@ async function needsRecompilation(sourcePath: string, classPath: string): Promis
  * Skips recompilation if the source code has not changed.
  * This function currently doesn't handle the OO execution logic, which is the next step.
  *
- * @param className The fully qualified name of the class to execute (e.g., 'functions.NumAdd').
+ * @param className The fully qualified name of the class to execute (e.g., 'num.Add').
  * @param args The arguments to pass to the function's execute method.
  * @returns The output from the Java function's stdout.
  */

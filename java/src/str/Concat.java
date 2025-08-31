@@ -1,6 +1,8 @@
-package functions;
+package str;
 
-public class StrConcat implements Executable {
+import functions.Executable;
+
+public class Concat implements Executable {
     /**
      * Concatenates two strings.
      *

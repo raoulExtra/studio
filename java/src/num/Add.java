@@ -1,6 +1,8 @@
-package functions;
+package num;
 
-public class NumAdd implements Executable {
+import functions.Executable;
+
+public class Add implements Executable {
     /**
      * Adds two numbers.
      *
