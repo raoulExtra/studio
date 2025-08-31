@@ -254,6 +254,32 @@ async function initializeDb(): Promise<Database> {
           );
       }
   }
+  
+  // Create function_definitions table for storing tool signatures
+  await newDbInstance.exec(`
+    CREATE TABLE IF NOT EXISTS function_definitions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      description TEXT,
+      parameters TEXT, -- Storing parameters as a JSON string
+      className TEXT NOT NULL UNIQUE -- The fully qualified Java class name
+    );
+  `);
+  
+  // Seed function_definitions if empty
+  const funcCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM function_definitions');
+  if (funcCountResult && funcCountResult.count === 0) {
+      await newDbInstance.run(
+        `INSERT INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
+        'add',
+        'Adds two numbers or concatenates two strings.',
+        JSON.stringify([
+            { "name": "arg1", "type": "string", "description": "The first number or string." },
+            { "name": "arg2", "type": "string", "description": "The second number or string." }
+        ]),
+        'functions.Add'
+    );
+  }
 
 
   db = newDbInstance;
