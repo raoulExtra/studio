@@ -4,7 +4,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Plus, Trash2, Pencil, Bot, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -72,80 +71,73 @@ export function ToolManager() {
 
   return (
     <>
-      <AccordionTrigger className="p-6 hover:no-underline w-full">
-        <div className="flex items-center text-lg font-semibold">
-          <Bot className="mr-3 h-5 w-5 text-primary" /> AI Tool Management
-        </div>
-      </AccordionTrigger>
-      <AccordionContent className="px-6">
-        <div className="flex justify-between items-center mb-6">
-            <p className="text-sm text-muted-foreground">
-              Define and manage the custom Java tools available to the AI.
-            </p>
-            <Button onClick={handleAddClick} size="sm">
-              <Plus className="mr-2 h-4 w-4" /> Add Tool
-            </Button>
-        </div>
+      <div className="flex justify-between items-center mb-6">
+          <p className="text-sm text-muted-foreground">
+            Define and manage the custom Java tools available to the AI.
+          </p>
+          <Button onClick={handleAddClick} size="sm">
+            <Plus className="mr-2 h-4 w-4" /> Add Tool
+          </Button>
+      </div>
 
-        <div className="border rounded-lg">
-            {isLoading ? (
-                <div className="p-4 space-y-2">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                </div>
-            ) : (
-                <Table>
-                <TableHeader>
-                    <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {tools.length > 0 ? (
-                    tools.map((tool) => (
-                        <TableRow key={tool.id}>
-                        <TableCell className="font-mono text-sm">{tool.name}</TableCell>
-                        <TableCell className="text-sm">{tool.description}</TableCell>
-                        <TableCell className="text-right">
-                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(tool)}>
-                                <Pencil className="h-4 w-4" />
-                            </Button>
-                             <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                   <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                    This will permanently delete the tool definition and its associated Java file. This action cannot be undone.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleDelete(tool.id)}>Delete</AlertDialogAction>
-                                </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </TableCell>
-                        </TableRow>
-                    ))
-                    ) : (
-                    <TableRow>
-                        <TableCell colSpan={3} className="text-center h-24">
-                        No tools defined yet.
-                        </TableCell>
-                    </TableRow>
-                    )}
-                </TableBody>
-                </Table>
-            )}
-            </div>
-      </AccordionContent>
+      <div className="border rounded-lg">
+          {isLoading ? (
+              <div className="p-4 space-y-2">
+                  <Skeleton className="h-8 w-full" />
+                  <Skeleton className="h-8 w-full" />
+              </div>
+          ) : (
+              <Table>
+              <TableHeader>
+                  <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Description</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {tools.length > 0 ? (
+                  tools.map((tool) => (
+                      <TableRow key={tool.id}>
+                      <TableCell className="font-mono text-sm">{tool.name}</TableCell>
+                      <TableCell className="text-sm">{tool.description}</TableCell>
+                      <TableCell className="text-right">
+                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(tool)}>
+                              <Pencil className="h-4 w-4" />
+                          </Button>
+                           <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                 <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive">
+                                      <Trash2 className="h-4 w-4" />
+                                  </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                              <AlertDialogHeader>
+                                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                  This will permanently delete the tool definition and its associated Java file. This action cannot be undone.
+                                  </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => handleDelete(tool.id)}>Delete</AlertDialogAction>
+                              </AlertDialogFooter>
+                              </AlertDialogContent>
+                          </AlertDialog>
+                      </TableCell>
+                      </TableRow>
+                  ))
+                  ) : (
+                  <TableRow>
+                      <TableCell colSpan={3} className="text-center h-24">
+                      No tools defined yet.
+                      </TableCell>
+                  </TableRow>
+                  )}
+              </TableBody>
+              </Table>
+          )}
+          </div>
 
       <EditToolDialog
           isOpen={isDialogOpen}

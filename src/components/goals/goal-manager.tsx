@@ -217,26 +217,19 @@ export function GoalManager() {
 
   if (isLoading) {
     return (
-        <AccordionTrigger className="p-6 hover:no-underline w-full" disabled>
-             <div className="flex items-center text-lg font-semibold">
-              <Target className="mr-3 h-5 w-5 text-primary" /> Goal Setting
-            </div>
-        </AccordionTrigger>
+        <div className="px-6">
+            <Skeleton className="h-8 w-full mb-4" />
+            <Skeleton className="h-8 w-full" />
+        </div>
     )
   }
   
   if (!goals) {
-      return null;
+      return <p className="px-6 text-muted-foreground">Could not load goals.</p>;
   }
 
   return (
     <>
-       <AccordionTrigger className="p-6 hover:no-underline w-full">
-            <div className="flex items-center text-lg font-semibold">
-              <Target className="mr-3 h-5 w-5 text-primary" /> Goal Setting
-            </div>
-      </AccordionTrigger>
-      <AccordionContent className="px-6">
         <p className="text-sm text-muted-foreground mb-6">Set, edit, and prioritize your goals for each area of your journey.</p>
         <Accordion type="single" collapsible className="w-full">
           {ALL_CATEGORIES.map((category) => (
@@ -257,7 +250,6 @@ export function GoalManager() {
             </AccordionItem>
           ))}
         </Accordion>
-      </AccordionContent>
     </>
   );
 }

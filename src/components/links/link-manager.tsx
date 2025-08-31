@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Link, Plus, Trash2, CheckCircle, FileCode, Sparkles, IterationCcw, BarChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -152,12 +151,6 @@ export function LinkManager() {
 
   return (
     <>
-      <AccordionTrigger className="p-6 hover:no-underline w-full">
-        <div className="flex items-center text-lg font-semibold">
-          <Link className="mr-3 h-5 w-5 text-primary" /> Link Management
-        </div>
-      </AccordionTrigger>
-      <AccordionContent className="px-6">
         <p className="text-sm text-muted-foreground mb-6">Add and manage directional links, or use AI to seed new connections.</p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mb-8">
@@ -278,7 +271,6 @@ export function LinkManager() {
             )}
             </div>
         )}
-      </AccordionContent>
     </>
   );
 }
