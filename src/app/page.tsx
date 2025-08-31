@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil, Link } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil, Link, Bot } from "lucide-react";
 import { format } from 'date-fns';
 import { enGB } from 'date-fns/locale';
 
@@ -30,6 +30,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { cn } from "@/lib/utils";
 import { EditJourneyEntryDialog } from "@/components/journey/edit-journey-entry-dialog";
 import { LinkManager } from "@/components/links/link-manager";
+import { ToolManager } from "@/components/tools/tool-manager";
 
 
 const defaultFormValues: JourneyFormValues = {
@@ -213,7 +214,7 @@ export default function HomePage() {
       <main className="flex-1 container mx-auto p-4 md:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1 space-y-8">
-             <Accordion type="multiple" defaultValue={['add-entry', 'set-goals']} className="w-full space-y-4">
+             <Accordion type="multiple" defaultValue={['add-entry']} className="w-full space-y-4">
                 <AccordionItem value="add-entry" className="border-none">
                     <Card className="shadow-md">
                         <AccordionTrigger className="p-6 hover:no-underline">
@@ -329,6 +330,9 @@ export default function HomePage() {
                 </AccordionItem>
                 <AccordionItem value="manage-links" className="border-none">
                      <LinkManager />
+                </AccordionItem>
+                 <AccordionItem value="manage-tools" className="border-none">
+                     <ToolManager />
                 </AccordionItem>
              </Accordion>
           </div>

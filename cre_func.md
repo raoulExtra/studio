@@ -1,15 +1,16 @@
+
 # Project TODO List
 
 This file tracks the features and fixes for the application.
 
 ## Features
 
-- [ ] **Dynamic AI Tool Creation UI**:
-    - [ ] Create a UI to define function signatures (name, arguments, description) in a structured format (like JSON).
-    - [ ] The UI should also accept the function's logic as a snippet of **Java code**.
-    - [ ] Display these function definitions in a table.
-    - [ ] Implement edit functionality for the defined functions.
-    - [ ] When a function is saved, store its definition (signature + Java code) in a new file, e.g., `java/src/functions/MyFunction.java`. The `functions` part of the path defines the Java package.
+- [x] **Dynamic AI Tool Creation UI**:
+    - [x] Create a UI to define function signatures (name, arguments, description) in a structured format (like JSON).
+    - [x] The UI should also accept the function's logic as a snippet of **Java code**.
+    - [x] Display these function definitions in a table.
+    - [x] Implement edit functionality for the defined functions.
+    - [x] When a function is saved, store its definition (signature + Java code) in a new file, e.g., `java/src/functions/MyFunction.java`. The `functions` part of the path defines the Java package.
     - [ ] Integrate the UI with the `executeJavaFunction` action to run the defined tools. (Depends on `cre_java_env.md`)
 
 

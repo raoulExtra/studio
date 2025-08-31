@@ -69,3 +69,42 @@ export const SeedLinksOutputSchema = z.object({
     })).describe('An array of generated semantic links.'),
 });
 export type SeedLinksOutput = z.infer<typeof SeedLinksOutputSchema>;
+
+
+// Types and schemas for Dynamic Tool/Function Definitions
+export const toolParameterSchema = z.object({
+  name: z.string().min(1, "Parameter name is required."),
+  type: z.enum(['string', 'number', 'boolean']),
+  description: z.string().optional(),
+});
+
+export const toolDefinitionSchema = z.object({
+    id: z.number().optional(),
+    name: z.string().min(1, "Tool name is required (e.g., 'text.summarize').").regex(/^[a-z0-9_]+\.[a-z0-9_]+$/, "Name must be in 'package.function' format."),
+    description: z.string().min(1, "Description is required."),
+    parameters: z.array(toolParameterSchema),
+    javaCode: z.string().min(1, "Java code cannot be empty."),
+}).superRefine((data, ctx) => {
+    // From the tool name, derive the expected class name and validate it
+    const [pkg, funcName] = data.name.split('.');
+    if (!pkg || !funcName) {
+        // This case is already handled by the regex, but for safety:
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid name format.", path: ["name"] });
+        return;
+    }
+    const expectedClassName = `${pkg}.${funcName.charAt(0).toUpperCase() + funcName.slice(1)}`;
+
+    // Add a synthetic field to the data for use in the action
+    (data as any).className = expectedClassName;
+});
+
+
+export type ToolParameter = z.infer<typeof toolParameterSchema>;
+export type ToolDefinitionFormValues = z.infer<typeof toolDefinitionSchema>;
+export interface ToolDefinition {
+    id: number;
+    name: string;
+    description: string;
+    parameters: ToolParameter[];
+    className: string;
+}
