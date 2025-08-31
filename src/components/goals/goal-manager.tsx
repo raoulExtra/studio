@@ -12,12 +12,21 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Target, CheckCircle, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Loader2, Target, CheckCircle, Plus, Trash2, ArrowUp, ArrowDown, Briefcase, Heart, Library, CircleUser, CandlestickChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { Goal, JourneyCategory } from "@/lib/types";
 import { getGoalsByCategory, addGoal, updateGoal, deleteGoal, updateGoalOrder } from "@/app/actions/journey-actions";
-import { categoryIcons } from "@/app/page";
+
+export const categoryIcons: Record<JourneyCategory, React.ReactElement> = {
+  Work: <Briefcase className="h-5 w-5 text-purple-500" />,
+  Health: <Heart className="h-5 w-5 text-red-500" />,
+  Learning: <Library className="h-5 w-5 text-blue-500" />,
+  Personal: <CircleUser className="h-5 w-5 text-green-500" />,
+  Relationships: <Heart className="h-5 w-5 text-pink-500" />,
+  Finance: <CandlestickChart className="h-5 w-5 text-yellow-500" />,
+};
+
 
 const addGoalSchema = z.object({
   description: z.string().min(3, "Goal must be at least 3 characters.").max(280),
