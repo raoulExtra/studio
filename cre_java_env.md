@@ -23,7 +23,7 @@ This file outlines the steps to create a secure environment for compiling and ex
 - [ ] **Create a Test Function**:
     - [ ] To prove the concept, create a simple test file: `java/src/functions/Add.java`.
     - [ ] This `Add.java` class will implement the `Executable` interface.
-    - [ ] Its `execute` method will take two numbers from the `args` array, add them, and return the result as a string. This tests the full compile-and-run pipeline with the new OO approach.
+    - [ ] Its `execute` method will take two strings from the `args` array, concatenate them, and return the result. This tests the full compile-and-run pipeline with the new OO approach.
 
 - [ ] **Handle Security & Cleanup**:
     - [ ] Ensure that `className` is sanitized to prevent directory traversal attacks.
