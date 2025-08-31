@@ -33,8 +33,9 @@ async function needsRecompilation(sourcePath: string, classPath: string): Promis
 /**
  * Executes a Java function by compiling and running it.
  * Skips recompilation if the source code has not changed.
+ * This function currently doesn't handle the OO execution logic, which is the next step.
  *
- * @param className The fully qualified name of the class to execute (e.g., 'functions.Add').
+ * @param className The fully qualified name of the class to execute (e.g., 'functions.NumAdd').
  * @param args The arguments to pass to the function's execute method.
  * @returns The output from the Java function's stdout.
  */
@@ -66,7 +67,7 @@ export async function executeJavaFunction(className: string, args: string[]): Pr
 
 
         // Step 2: Run the compiled Java code.
-        // This is a placeholder for a more advanced runner.
+        // This is a placeholder for a more advanced runner. We will implement this next.
         const runCommand = `java -cp src ${className} ${args.map(arg => `"${arg.replace(/"/g, '\\"')}"`).join(' ')}`;
         const { stdout, stderr } = await execAsync(runCommand, { cwd: javaDir });
 

@@ -269,15 +269,27 @@ async function initializeDb(): Promise<Database> {
   // Seed function_definitions if empty
   const funcCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM function_definitions');
   if (funcCountResult && funcCountResult.count === 0) {
+      // Seed for numeric addition
       await newDbInstance.run(
         `INSERT INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
-        'add',
-        'Adds two numbers or concatenates two strings.',
+        'num.add',
+        'Adds two numbers.',
         JSON.stringify([
-            { "name": "arg1", "type": "string", "description": "The first number or string." },
-            { "name": "arg2", "type": "string", "description": "The second number or string." }
+            { "name": "num1", "type": "number", "description": "The first number." },
+            { "name": "num2", "type": "number", "description": "The second number." }
         ]),
-        'functions.Add'
+        'functions.NumAdd'
+      );
+      // Seed for string concatenation
+      await newDbInstance.run(
+        `INSERT INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
+        'str.concat',
+        'Concatenates two strings.',
+        JSON.stringify([
+            { "name": "str1", "type": "string", "description": "The first string." },
+            { "name": "str2", "type": "string", "description": "The second string." }
+        ]),
+        'functions.StrConcat'
     );
   }
 

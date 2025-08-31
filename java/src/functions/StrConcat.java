@@ -1,0 +1,17 @@
+package functions;
+
+public class StrConcat implements Executable {
+    /**
+     * Concatenates two strings.
+     *
+     * @param args An array of strings. Expects exactly two arguments.
+     * @return The concatenated string.
+     */
+    @Override
+    public String execute(String[] args) {
+        if (args == null || args.length != 2) {
+            return "Error: Please provide exactly two string arguments.";
+        }
+        return args[0] + args[1];
+    }
+}
