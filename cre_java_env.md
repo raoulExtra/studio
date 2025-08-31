@@ -17,9 +17,9 @@ This file outlines the steps to create a secure environment for compiling and ex
     - [ ] It must capture `stdout` from the Java process to get the return value.
     - [ ] It must also capture `stderr` to handle any runtime errors.
 
-- [ ] **Define a Standard Java Interface**:
-    - [ ] Create a standard interface, for example, `java/src/functions/Executable.java`.
-    - [ ] This interface will define a single method that all tool classes must implement, such as `public String execute(String[] args);`. This ensures that our executor knows how to run any compliant tool.
+- [x] **Define a Standard Java Interface**:
+    - [x] Create a standard interface, for example, `java/src/functions/Executable.java`.
+    - [x] This interface will define a single method that all tool classes must implement, such as `public String execute(String[] args);`. This ensures that our executor knows how to run any compliant tool.
 
 - [ ] **Create a Test Function**:
     - [ ] To prove the concept, create a simple test file: `java/src/functions/Add.java`.
