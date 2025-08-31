@@ -6,10 +6,12 @@ This file tracks the features and fixes for the application.
 
 - [ ] **Dynamic AI Tool Creation UI**:
     - [ ] Create a UI to define function signatures (name, arguments, description) in a structured format (like JSON).
+    - [ ] The UI should also accept the function's logic as a snippet of **Java code**.
     - [ ] Display these function definitions in a table.
     - [ ] Implement edit functionality for the defined functions.
-    - [ ] **[BLOCKED]** Store these functions as executable Python for the AI assistant to use.
-        - **Note**: This is currently blocked as the AI assistant cannot dynamically add new Python functions to its available tools during a chat session. The functions can be stored and managed in the app's database, but not made directly executable by the assistant.
+    - [ ] When a function is saved, store its definition (signature + Java code) in a new file, e.g., `java/src/functions/MyFunction.java`.
+    - [ ] Integrate the UI with the `executeJavaFunction` action to run the defined tools. (Depends on `cre_java_env.md`)
+
 
 ## Completed Tasks
 - [x] Enforce high-level to low-level link direction in API.
