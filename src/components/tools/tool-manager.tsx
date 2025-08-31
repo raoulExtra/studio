@@ -108,7 +108,7 @@ export function ToolManager() {
                     {tools.length > 0 ? (
                     tools.map((tool) => (
                         <TableRow key={tool.id}>
-                        <TableCell className="font-mono text-xs">{tool.name}</TableCell>
+                        <TableCell className="font-mono text-sm">{tool.name}</TableCell>
                         <TableCell className="text-sm">{tool.description}</TableCell>
                         <TableCell className="text-right">
                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditClick(tool)}>
