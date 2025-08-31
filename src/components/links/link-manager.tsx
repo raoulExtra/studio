@@ -152,14 +152,14 @@ export function LinkManager() {
 
 
   return (
-    <Card className="shadow-md">
+    <>
       <AccordionTrigger className="p-6 hover:no-underline w-full">
-        <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-          <Link className="mr-3 h-6 w-6" /> Link Management
-        </CardTitle>
+        <div className="flex items-center text-lg font-semibold">
+          <Link className="mr-3 h-5 w-5 text-primary" /> Link Management
+        </div>
       </AccordionTrigger>
       <AccordionContent className="px-6">
-        <CardDescription className="mb-6 -mt-4">Add and manage directional links, or use AI to seed new connections.</CardDescription>
+        <p className="text-sm text-muted-foreground mb-6">Add and manage directional links, or use AI to seed new connections.</p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mb-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -280,6 +280,8 @@ export function LinkManager() {
             </div>
         )}
       </AccordionContent>
-    </Card>
+    </>
   );
 }
+
+    

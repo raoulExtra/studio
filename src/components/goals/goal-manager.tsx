@@ -217,17 +217,12 @@ export function GoalManager() {
 
   if (isLoading) {
     return (
-        <Card className="shadow-md">
-            <CardHeader>
-                <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-                    <Target className="mr-3 h-6 w-6" /> My Goals
-                </CardTitle>
-                <CardDescription>Set and track your personal growth goals.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
-            </CardContent>
-        </Card>
+        <div className="p-6">
+            <Skeleton className="h-8 w-1/2 mb-4" />
+            <div className="space-y-4">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+            </div>
+        </div>
     )
   }
   
@@ -236,14 +231,14 @@ export function GoalManager() {
   }
 
   return (
-    <Card className="shadow-md">
+    <>
        <AccordionTrigger className="p-6 hover:no-underline w-full">
-            <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-              <Target className="mr-3 h-6 w-6" /> Goal Setting
-            </CardTitle>
+            <div className="flex items-center text-lg font-semibold">
+              <Target className="mr-3 h-5 w-5 text-primary" /> Goal Setting
+            </div>
       </AccordionTrigger>
       <AccordionContent className="px-6">
-        <CardDescription className="mb-6 -mt-4">Set, edit, and prioritize your goals for each area of your journey.</CardDescription>
+        <p className="text-sm text-muted-foreground mb-6">Set, edit, and prioritize your goals for each area of your journey.</p>
         <Accordion type="single" collapsible className="w-full">
           {ALL_CATEGORIES.map((category) => (
             <AccordionItem value={category} key={category}>
@@ -264,6 +259,8 @@ export function GoalManager() {
           ))}
         </Accordion>
       </AccordionContent>
-    </Card>
+    </>
   );
 }
+
+    

@@ -73,17 +73,16 @@ export function ToolManager() {
 
   return (
     <>
-    <Card className="shadow-md">
       <AccordionTrigger className="p-6 hover:no-underline w-full">
-        <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-          <Bot className="mr-3 h-6 w-6" /> AI Tool Management
-        </CardTitle>
+        <div className="flex items-center text-lg font-semibold">
+          <Bot className="mr-3 h-5 w-5 text-primary" /> AI Tool Management
+        </div>
       </AccordionTrigger>
       <AccordionContent className="px-6">
-        <div className="flex justify-between items-center mb-6 -mt-4">
-            <CardDescription>
+        <div className="flex justify-between items-center mb-6">
+            <p className="text-sm text-muted-foreground">
               Define and manage the custom Java tools available to the AI.
-            </CardDescription>
+            </p>
             <Button onClick={handleAddClick} size="sm">
               <Plus className="mr-2 h-4 w-4" /> Add Tool
             </Button>
@@ -148,14 +147,15 @@ export function ToolManager() {
             )}
             </div>
       </AccordionContent>
-    </Card>
 
-    <EditToolDialog
-        isOpen={isDialogOpen}
-        onClose={handleDialogClose}
-        onSuccess={handleSuccess}
-        tool={editingTool}
-     />
+      <EditToolDialog
+          isOpen={isDialogOpen}
+          onClose={handleDialogClose}
+          onSuccess={handleSuccess}
+          tool={editingTool}
+      />
     </>
   );
 }
+
+    

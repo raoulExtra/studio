@@ -243,19 +243,19 @@ export default function HomePage() {
       <main className="flex-1 container mx-auto p-4 md:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-1 space-y-8">
-             <Accordion type="multiple" defaultValue={['add-entry']} className="w-full space-y-4">
-                <AccordionItem value="add-entry" className="border-none">
-                    <Card className="shadow-md">
+             <Card className="shadow-md">
+                <Accordion type="multiple" defaultValue={['add-entry']} className="w-full">
+                    <AccordionItem value="add-entry" className="border-b">
                         <AccordionTrigger className="p-6 hover:no-underline">
-                             <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-                                <PlusCircle className="mr-3 h-6 w-6" />
+                             <div className="flex items-center text-lg font-semibold">
+                                <PlusCircle className="mr-3 h-5 w-5 text-primary" />
                                 Add a New Entry
-                            </CardTitle>
+                            </div>
                         </AccordionTrigger>
                         <AccordionContent className="px-6">
-                            <CardDescription className="mb-6 -mt-4">
+                            <p className="text-sm text-muted-foreground mb-6">
                                 What's on your mind today? Capture a moment in your journey.
-                            </CardDescription>
+                            </p>
                             <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                               <div>
                                 <Label htmlFor="title">Title</Label>
@@ -352,29 +352,27 @@ export default function HomePage() {
                                 </Button>
                             </form>
                         </AccordionContent>
-                    </Card>
-                </AccordionItem>
-                <AccordionItem value="set-goals" className="border-none">
-                     <GoalManager />
-                </AccordionItem>
-                <AccordionItem value="manage-links" className="border-none">
-                     <LinkManager />
-                </AccordionItem>
-                 <AccordionItem value="manage-tools" className="border-none">
-                     <ToolManager />
-                </AccordionItem>
-                 <AccordionItem value="test-java" className="border-none">
-                    <Card className="shadow-md">
+                    </AccordionItem>
+                    <AccordionItem value="set-goals" className="border-b">
+                         <GoalManager />
+                    </AccordionItem>
+                    <AccordionItem value="manage-links" className="border-b">
+                         <LinkManager />
+                    </AccordionItem>
+                     <AccordionItem value="manage-tools" className="border-b">
+                         <ToolManager />
+                    </AccordionItem>
+                     <AccordionItem value="test-java" className="border-none">
                         <AccordionTrigger className="p-6 hover:no-underline">
-                            <CardTitle className="text-2xl font-semibold text-primary flex items-center">
-                                <Beaker className="mr-3 h-6 w-6" />
+                             <div className="flex items-center text-lg font-semibold">
+                                <Beaker className="mr-3 h-5 w-5 text-primary" />
                                 Java Execution Tester
-                            </CardTitle>
+                            </div>
                         </AccordionTrigger>
                         <AccordionContent className="px-6 space-y-4">
-                            <CardDescription>
+                            <p className="text-sm text-muted-foreground mb-2">
                                 Use these buttons to test the end-to-end Java execution pipeline.
-                            </CardDescription>
+                            </p>
                             <Button className="w-full" onClick={() => handleTestExecution('num.Add', ['1', '2'])} disabled={isTesting}>
                                 {isTesting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 Execute num.Add(1, 2)
@@ -384,42 +382,38 @@ export default function HomePage() {
                                 Execute str.Concat("Hello, ", "World!")
                             </Button>
                         </AccordionContent>
-                    </Card>
-                </AccordionItem>
-             </Accordion>
+                    </AccordionItem>
+                </Accordion>
+             </Card>
           </div>
           <div className="lg:col-span-2">
-             <Accordion type="single" collapsible defaultValue="journal" className="w-full">
-                <AccordionItem value="journal" className="border-none">
-                    <Card className="shadow-md">
-                        <AccordionTrigger className="p-6 hover:no-underline">
-                             <h2 className="text-3xl font-bold text-foreground">My Journal</h2>
-                        </AccordionTrigger>
-                        <AccordionContent className="px-6 pb-6">
-                             {isLoading ? (
-                               <div className="grid grid-cols-1 gap-6">
-                                  <Skeleton className="h-48 w-full" />
-                                  <Skeleton className="h-48 w-full" />
-                               </div>
-                             ) : entries.length > 0 ? (
-                               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                 {entries.map(entry => (
-                                   <JourneyEntryCard key={entry.id} entry={entry} onDelete={handleDelete} onEditRequest={handleEditRequest} />
-                                 ))}
-                               </div>
-                             ) : (
-                                <div className="text-center py-16 px-6 border-2 border-dashed rounded-lg">
-                                    <Brain className="mx-auto h-12 w-12 text-muted-foreground" />
-                                    <h3 className="mt-4 text-lg font-semibold text-foreground">Your Journal is Empty</h3>
-                                    <p className="mt-2 text-sm text-muted-foreground">
-                                        Use the form on the left to add your first reflection and start your growth journey.
-                                    </p>
-                                </div>
-                             )}
-                        </AccordionContent>
-                    </Card>
-                </AccordionItem>
-             </Accordion>
+             <Card className="shadow-md">
+                <CardHeader>
+                     <CardTitle className="text-3xl font-bold text-foreground">My Journal</CardTitle>
+                </CardHeader>
+                <CardContent>
+                     {isLoading ? (
+                       <div className="grid grid-cols-1 gap-6">
+                          <Skeleton className="h-48 w-full" />
+                          <Skeleton className="h-48 w-full" />
+                       </div>
+                     ) : entries.length > 0 ? (
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                         {entries.map(entry => (
+                           <JourneyEntryCard key={entry.id} entry={entry} onDelete={handleDelete} onEditRequest={handleEditRequest} />
+                         ))}
+                       </div>
+                     ) : (
+                        <div className="text-center py-16 px-6 border-2 border-dashed rounded-lg">
+                            <Brain className="mx-auto h-12 w-12 text-muted-foreground" />
+                            <h3 className="mt-4 text-lg font-semibold text-foreground">Your Journal is Empty</h3>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                Use the form on the left to add your first reflection and start your growth journey.
+                            </p>
+                        </div>
+                     )}
+                </CardContent>
+            </Card>
           </div>
         </div>
         {editingEntry && (
@@ -437,3 +431,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
