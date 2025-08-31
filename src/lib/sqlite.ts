@@ -25,7 +25,10 @@ async function initializeDb(): Promise<Database> {
     filename: DB_FILE,
     driver: sqlite3.Database
   });
+  
+  // ALL DATABASE INITIALIZATION IS CURRENTLY DISABLED TO ENSURE STABLE STARTUP.
 
+  /*
   await newDbInstance.run('PRAGMA journal_mode = WAL;');
 
   // Create journey_entries table
@@ -291,7 +294,7 @@ async function initializeDb(): Promise<Database> {
         'str.Concat'
     );
   }
-
+  */
 
   db = newDbInstance;
   return db;
