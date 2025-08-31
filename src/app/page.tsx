@@ -1,9 +1,5 @@
 'use client';
 
-import React from 'react';
-
 export default function HomePage() {
-  return (
-   <div>hello</div>
-  );
+  return <h1>hello</h1>;
 }
