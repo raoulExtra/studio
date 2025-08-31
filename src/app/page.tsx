@@ -22,16 +22,12 @@ import { enGB } from 'date-fns/locale';
 import type { JourneyEntry, JourneyCategory, JourneyMood } from "@/lib/types";
 import { journeyFormSchema, type JourneyFormValues } from "@/lib/types";
 import { addJourneyEntry, getJourneyEntries, deleteJourneyEntry } from "@/app/actions/journey-actions";
-import { executeJavaFunction } from "@/app/actions/java-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AppHeader } from "@/components/layout/app-header";
-import { GoalManager } from "@/components/goals/goal-manager";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { EditJourneyEntryDialog } from "@/components/journey/edit-journey-entry-dialog";
-import { LinkManager } from "@/components/links/link-manager";
-import { ToolManager } from "@/components/tools/tool-manager";
 
 
 const defaultFormValues: JourneyFormValues = {
@@ -217,7 +213,7 @@ export default function HomePage() {
           <div className="lg:col-span-1 space-y-8">
              <Card className="shadow-md">
                 <Accordion type="multiple" defaultValue={['add-entry']} className="w-full">
-                    <AccordionItem value="add-entry" className="border-b">
+                    <AccordionItem value="add-entry" className="border-b-0">
                         <AccordionTrigger className="p-6 hover:no-underline">
                              <div className="flex items-center text-lg font-semibold">
                                 <PlusCircle className="mr-3 h-5 w-5 text-primary" />
@@ -271,7 +267,7 @@ export default function HomePage() {
                                         <Select onValueChange={field.onChange} value={field.value}>
                                           <SelectTrigger id="mood" className="mt-1">
                                             <SelectValue placeholder="Select your mood" />
-                                          </Trigger>
+                                          </SelectTrigger>
                                           <SelectContent>
                                             <SelectItem value="Happy">Happy</SelectItem>
                                             <SelectItem value="Content">Content</SelectItem>
@@ -373,3 +369,5 @@ export default function HomePage() {
     </div>
   );
 }
+
+    
