@@ -266,13 +266,11 @@ async function initializeDb(): Promise<Database> {
     );
   `);
   
-    // Clear old definitions and re-seed
-    await newDbInstance.run('DELETE FROM function_definitions');
     const funcCountResult = await newDbInstance.get('SELECT COUNT(*) as count FROM function_definitions');
     if (funcCountResult && funcCountResult.count === 0) {
       // Seed for numeric addition
       await newDbInstance.run(
-        `INSERT INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
         'num.add',
         'Adds two numbers.',
         JSON.stringify([
@@ -283,7 +281,7 @@ async function initializeDb(): Promise<Database> {
       );
       // Seed for string concatenation
       await newDbInstance.run(
-        `INSERT INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
+        `INSERT OR IGNORE INTO function_definitions (name, description, parameters, className) VALUES (?, ?, ?, ?)`,
         'str.concat',
         'Concatenates two strings.',
         JSON.stringify([
@@ -306,3 +304,5 @@ async function initializeDb(): Promise<Database> {
 export async function getDb(): Promise<Database> {
   return initializeDb();
 }
+
+    
