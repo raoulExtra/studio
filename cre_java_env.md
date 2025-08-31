@@ -22,7 +22,7 @@ This file outlines the steps to create a secure environment for compiling and ex
     - [x] This interface will define a single method that all tool classes must implement, such as `public String execute(String[] args);`. This ensures that our executor knows how to run any compliant tool.
 
 - [x] **Create a Test Function**:
-    - [x] To prove the concept, create a simple test file: `java/src/functions/Add.java`.
+    - [x] To prove the concept, create a simple test file: `java/src/num/Add.java`.
     - [x] This `Add.java` class will implement the `Executable` interface.
     - [x] Its `execute` method will intelligently handle both numbers (for addition) and strings (for concatenation). This tests the full compile-and-run pipeline with the new OO approach.
 
@@ -30,6 +30,6 @@ This file outlines the steps to create a secure environment for compiling and ex
     - [ ] Ensure that `className` is sanitized to prevent directory traversal or command injection attacks.
     - [ ] Consider deleting the `.class` file after execution to keep the directory clean.
 
-- [ ] **Create a Test UI**:
-    - [ ] Add a simple button to the main page that calls the `executeJavaFunction` action with test data (e.g., `executeJavaFunction('functions.Add', ['5', '10'])`).
-    - [ ] Display the result or any errors in a toast or alert. This will allow us to verify the entire end-to-end execution flow.
+- [x] **Create a Test UI**:
+    - [x] Add a simple button to the main page that calls the `executeJavaFunction` action with test data (e.g., `executeJavaFunction('num.Add', ['1', '2'])`).
+    - [x] Display the result or any errors in a toast or alert. This will allow us to verify the entire end-to-end execution flow.

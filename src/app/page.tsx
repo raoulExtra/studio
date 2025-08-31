@@ -15,13 +15,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil, Link, Bot } from "lucide-react";
+import { Loader2, PlusCircle, Trash2, BookOpen, Smile, Meh, Frown, Sparkles, Brain, Heart, Target, Landmark, CalendarIcon, Pencil, Link, Bot, Beaker } from "lucide-react";
 import { format } from 'date-fns';
 import { enGB } from 'date-fns/locale';
 
 import type { JourneyEntry, JourneyCategory, JourneyMood } from "@/lib/types";
 import { journeyFormSchema, type JourneyFormValues } from "@/lib/types";
 import { addJourneyEntry, getJourneyEntries, deleteJourneyEntry } from "@/app/actions/journey-actions";
+import { executeJavaFunction } from "@/app/actions/java-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { AppHeader } from "@/components/layout/app-header";
@@ -119,6 +120,7 @@ export default function HomePage() {
   const [entries, setEntries] = useState<JourneyEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
   const [editingEntry, setEditingEntry] = useState<JourneyEntry | null>(null);
   const { toast } = useToast();
 
@@ -202,6 +204,33 @@ export default function HomePage() {
   const handleEditSuccess = () => {
       setEditingEntry(null);
       fetchEntries();
+  };
+  
+  const handleTestExecution = async (className: string, args: string[]) => {
+      setIsTesting(true);
+      try {
+          const { stdout, stderr } = await executeJavaFunction(className, args);
+          if (stderr) {
+              toast({
+                  title: `Execution Error: ${className}`,
+                  description: <pre className="mt-2 w-full rounded-md bg-slate-950 p-4"><code className="text-white">{stderr}</code></pre>,
+                  variant: "destructive"
+              });
+          } else {
+              toast({
+                  title: "Execution Successful",
+                  description: `Output for ${className}(${args.join(', ')}):\n${stdout}`,
+              });
+          }
+      } catch (error: any) {
+          toast({
+              title: "Failed to run Java function",
+              description: error.message,
+              variant: "destructive"
+          });
+      } finally {
+          setIsTesting(false);
+      }
   };
 
   return (
@@ -333,6 +362,29 @@ export default function HomePage() {
                 </AccordionItem>
                  <AccordionItem value="manage-tools" className="border-none">
                      <ToolManager />
+                </AccordionItem>
+                 <AccordionItem value="test-java" className="border-none">
+                    <Card className="shadow-md">
+                        <AccordionTrigger className="p-6 hover:no-underline">
+                            <CardTitle className="text-2xl font-semibold text-primary flex items-center">
+                                <Beaker className="mr-3 h-6 w-6" />
+                                Java Execution Tester
+                            </CardTitle>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-6 space-y-4">
+                            <CardDescription>
+                                Use these buttons to test the end-to-end Java execution pipeline.
+                            </CardDescription>
+                            <Button className="w-full" onClick={() => handleTestExecution('num.Add', ['1', '2'])} disabled={isTesting}>
+                                {isTesting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                Execute num.Add(1, 2)
+                            </Button>
+                             <Button className="w-full" variant="outline" onClick={() => handleTestExecution('str.Concat', ['Hello, ', 'World!'])} disabled={isTesting}>
+                                {isTesting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                Execute str.Concat("Hello, ", "World!")
+                            </Button>
+                        </AccordionContent>
+                    </Card>
                 </AccordionItem>
              </Accordion>
           </div>
